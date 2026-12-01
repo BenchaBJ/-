@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เลขาส่วนตัว</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#23272b;--mute:#6b7177;--line:#e4dfd3;--acc:#0f766e;--acc-ink:#fff;--warn:#b42318;--warn-bg:#fdecea;--ok:#2f6f3e;--chip:#ece7da}
+@media (prefers-color-scheme:dark){:root{--bg:#161a1c;--card:#1f2427;--ink:#ecebe6;--mute:#9aa1a6;--line:#2f3639;--acc:#2dd4bf;--acc-ink:#06201d;--warn:#ff9a8f;--warn-bg:#3a1f1c;--ok:#7bd88f;--chip:#2a3134}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Thai',system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:8px 0 12px}
+nav{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;overflow-x:auto}
+nav button{flex:1;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px;border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+textarea{min-height:60px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:460px){.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:6px;margin:0;background:var(--chip);color:var(--ink);padding:6px 10px;border-radius:999px;font-size:.85rem;cursor:pointer}
+.chips input{width:auto}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500;margin:0;padding:6px 12px;font-size:.85rem}
+.btn.ghost.danger{color:var(--warn)}
+.item{display:flex;flex-direction:column;gap:4px}
+.item h3{margin:0;font-size:1rem}
+.meta{font-size:.85rem;color:var(--mute)}
+.tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--chip);margin-left:6px}
+.tag.late{background:var(--warn-bg);color:var(--warn)}
+.acts{display:flex;gap:8px;margin-top:6px}
+.empty{color:var(--mute);text-align:center;padding:20px}
+.sub{font-size:.8rem;color:var(--mute);margin-top:4px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+details summary{cursor:pointer;color:var(--mute);margin:10px 0}
+code{background:var(--chip);padding:1px 6px;border-radius:6px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🗒 เลขาส่วนตัว</h1>
+  <nav id="nav">
+    <button data-t="task">งาน</button>
+    <button data-t="swap">แลกเวร</button>
+    <button data-t="event">งานสำคัญ</button>
+    <button data-t="settings">ตั้งค่า</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===== ค่าเริ่มต้น ===== */
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg={};try{cfg=JSON.parse(localStorage.getItem('sec_cfg')||'{}')}catch(e){}
+let data={tasks:[],swaps:[],events:[]};
+let tab=cfg.url&&cfg.key?'task':'settings';
+let serverToday=ymd(new Date());
+
+function ymd(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
+function dnum(s){const a=s.slice(0,10).split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5}
+function diff(a,b){return Math.round(dnum(a)-dnum(b))}
+function fmt(s){if(!s)return '-';const a=s.slice(0,10).split('-');return (+a[2])+' '+MONTHS[+a[1]-1]}
+function rel(l){return l<0?`เลยกำหนด ${-l} วัน`:l===0?'วันนี้':l===1?'พรุ่งนี้':`อีก ${l} วัน`}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ===== API ===== */
+async function api(action,payload={}){
+  if(!cfg.url||!cfg.key)throw new Error('ยังไม่ได้ตั้งค่า URL/รหัสผ่าน');
+  const res=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,action,...payload})});
+  const j=await res.json();
+  if(!j.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');
+  return j;
+}
+async function reload(){
+  try{const j=await api('list');data=j;serverToday=j.today||serverToday;render()}
+  catch(e){toast(e.message)}
+}
+
+/* ===== ส่วนกรอกการเตือน ===== */
+function remindFields(p,def){
+  const opts=[[7,'ก่อน 7 วัน'],[3,'ก่อน 3 วัน'],[2,'ก่อน 2 วัน'],[1,'ก่อน 1 วัน'],[0,'วันครบกำหนด']];
+  return `<label>แจ้งเตือนในไลน์</label>
+  <div class="chips">${opts.map(o=>`<label><input type="checkbox" name="${p}-before" value="${o[0]}" ${def.includes(o[0])?'checked':''}>${o[1]}</label>`).join('')}</div>
+  <label>และเตือนซ้ำทุก ๆ (วัน) — เว้นว่างถ้าไม่ต้องการ</label>
+  <input type="number" min="1" id="${p}-every" placeholder="เช่น 2">`;
+}
+function readRemind(p){
+  const b=[...document.querySelectorAll(`input[name="${p}-before"]:checked`)].map(x=>x.value).join(',');
+  return {remindBefore:b,remindEvery:$('#'+p+'-every').value.trim()};
+}
+function remindText(it){
+  const parts=[];
+  if(it.remindBefore!=='' && it.remindBefore!==undefined)parts.push('ก่อน '+it.remindBefore.split(',').map(x=>x==='0'?'วันครบ':x+' วัน').join(', '));
+  if(it.remindEvery)parts.push('ทุก '+it.remindEvery+' วัน');
+  return parts.length?'🔔 '+parts.join(' + '):'🔕 ไม่เตือน';
+}
+
+/* ===== หน้า: งาน ===== */
+function viewTask(){
+  const open=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+  const done=data.tasks.filter(t=>t.status==='done');
+  return `<div class="card"><b>เพิ่มงานใหม่</b>
+    <label>งานอะไร</label><input id="t-title" placeholder="เช่น ส่งรายงานประจำเดือน">
+    <div class="row"><div><label>วันที่สั่ง</label><input type="date" id="t-assigned" value="${serverToday}"></div>
+    <div><label>วันครบกำหนด</label><input type="date" id="t-due"></div></div>
+    <label>หมายเหตุ</label><textarea id="t-note"></textarea>
+    ${remindFields('t',[3,1,0])}
+    <button class="btn" onclick="addTask()">บันทึกงาน</button></div>
+    <b>งานที่ยังไม่เสร็จ (${open.length})</b>
+    ${open.map(t=>{const l=t.dueDate?diff(t.dueDate,serverToday):null;return `<div class="card item">
+      <h3>${esc(t.title)} <span class="tag">${esc(t.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยกำหนด</span>':''}</h3>
+      <div class="meta">สั่ง ${fmt(t.assignedDate)} · ครบ ${fmt(t.dueDate)}${l!==null?' ('+rel(l)+')':''}</div>
+      ${t.note?`<div class="meta">📝 ${esc(t.note)}</div>`:''}<div class="sub">${remindText(t)}</div>
+      <div class="acts"><button class="btn ghost" onclick="setDone('task','${t.id}')">✔ เสร็จแล้ว</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`}).join('')||'<div class="empty">ไม่มีงานค้าง 🎉</div>'}
+    ${done.length?`<details><summary>เสร็จแล้ว (${done.length})</summary>${done.map(t=>`<div class="card item"><h3>${esc(t.title)}</h3><div class="meta">เสร็จเมื่อ ${esc(t.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="reopen('task','${t.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`).join('')}</details>`:''}`;
+}
+async function addTask(){
+  const title=$('#t-title').value.trim();if(!title)return toast('กรอกชื่องานก่อนครับ');
+  await save('task',{title,assignedDate:$('#t-assigned').value,dueDate:$('#t-due').value,note:$('#t-note').value.trim(),...readRemind('t')});
+}
+
+/* ===== หน้า: แลกเวร ===== */
+function viewSwap(){
+  const open=data.swaps.filter(s=>s.status==='open').sort((a,b)=>(a.returnDate||'9999').localeCompare(b.returnDate||'9999'));
+  const done=data.swaps.filter(s=>s.status==='done');
+  const dirTxt=s=>s.direction==='i_owe'?`เราต้องแลกคืนให้ <b>${esc(s.withWhom)}</b>`:`<b>${esc(s.withWhom)}</b> ต้องแลกคืนให้เรา`;
+  return `<div class="card"><b>บันทึกการแลกเวร</b>
+    <label>แลกกับใคร</label><input id="s-who" placeholder="ชื่อเพื่อนร่วมงาน">
+    <label>ใครเป็นฝ่ายที่ต้องแลกคืน</label>
+    <select id="s-dir"><option value="owe_me">เราขึ้นเวรแทนเขา → เขาต้องแลกคืนให้เรา</option><option value="i_owe">เขาขึ้นเวรแทนเรา → เราต้องแลกคืนให้เขา</option></select>
+    <div class="row"><div><label>วันที่แลกเวร</label><input type="date" id="s-shift"></div>
+    <div><label>นัดแลกคืนวันที่ (ถ้ามี)</label><input type="date" id="s-return"></div></div>
+    <label>หมายเหตุ</label><textarea id="s-note"></textarea>
+    ${remindFields('s',[1,0])}
+    <button class="btn" onclick="addSwap()">บันทึกการแลกเวร</button></div>
+    <b>เวรที่ยังไม่แลกคืน (${open.length})</b>
+    ${open.map(s=>{const l=s.returnDate?diff(s.returnDate,serverToday):null;return `<div class="card item">
+      <h3>${dirTxt(s)} <span class="tag">${esc(s.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยนัด</span>':''}</h3>
+      <div class="meta">เวรวันที่ ${fmt(s.shiftDate)}${s.returnDate?' · นัดคืน '+fmt(s.returnDate)+' ('+rel(l)+')':' · ยังไม่ได้นัดวันคืน'}</div>
+      ${s.note?`<div class="meta">📝 ${esc(s.note)}</div>`:''}<div class="sub">${remindText(s)}</div>
+      <div class="acts"><button class="btn ghost" onclick="setDone('swap','${s.id}')">✔ แลกคืนแล้ว</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`}).join('')||'<div class="empty">ไม่มีเวรค้างแลกคืน 🎉</div>'}
+    ${done.length?`<details><summary>แลกคืนแล้ว (${done.length})</summary>${done.map(s=>`<div class="card item"><h3>${dirTxt(s)}</h3><div class="meta">คืนเมื่อ ${esc(s.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="reopen('swap','${s.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`).join('')}</details>`:''}`;
+}
+async function addSwap(){
+  const w=$('#s-who').value.trim();if(!w)return toast('กรอกชื่อคนที่แลกด้วยครับ');
+  if(!$('#s-shift').value)return toast('เลือกวันที่แลกเวรก่อนครับ');
+  await save('swap',{withWhom:w,direction:$('#s-dir').value,shiftDate:$('#s-shift').value,returnDate:$('#s-return').value,note:$('#s-note').value.trim(),...readRemind('s')});
+}
+
+/* ===== หน้า: งานสำคัญ ===== */
+function viewEvent(){
+  const up=data.events.filter(e=>diff(e.date,serverToday)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+  const past=data.events.filter(e=>diff(e.date,serverToday)<0).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="card"><b>เพิ่มวันสำคัญ</b>
+    <div class="row"><div><label>วันที่</label><input type="date" id="e-date"></div>
+    <div><label>มีอะไร</label><input id="e-title" placeholder="เช่น ตรวจประเมิน"></div></div>
+    <label>หมายเหตุ</label><textarea id="e-note"></textarea>
+    ${remindFields('e',[7,1,0])}
+    <button class="btn" onclick="addEvent()">บันทึก</button></div>
+    <b>ที่จะถึง (${up.length})</b>
+    ${up.map(e=>`<div class="card item"><h3>${esc(e.title)} <span class="tag">${esc(e.id)}</span></h3>
+      <div class="meta">${fmt(e.date)} (${rel(diff(e.date,serverToday))})</div>${e.note?`<div class="meta">📝 ${esc(e.note)}</div>`:''}<div class="sub">${remindText(e)}</div>
+      <div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')||'<div class="empty">ยังไม่มีวันสำคัญ</div>'}
+    ${past.length?`<details><summary>ผ่านไปแล้ว (${past.length})</summary>${past.map(e=>`<div class="card item"><h3>${esc(e.title)}</h3><div class="meta">${fmt(e.date)}</div><div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')}</details>`:''}`;
+}
+async function addEvent(){
+  if(!$('#e-date').value||!$('#e-title').value.trim())return toast('กรอกวันที่และหัวข้อก่อนครับ');
+  await save('event',{date:$('#e-date').value,title:$('#e-title').value.trim(),note:$('#e-note').value.trim(),...readRemind('e')});
+}
+
+/* ===== หน้า: ตั้งค่า ===== */
+let settings={};
+function viewSettings(){
+  return `<div class="card"><b>เชื่อมต่อหลังบ้าน</b>
+    <label>Web App URL ของ Apps Script</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>รหัสผ่าน (API_KEY จากขั้นตอน setup)</label><input id="c-key" type="password" value="${esc(cfg.key||'')}">
+    <button class="btn" onclick="saveCfg()">บันทึกและเชื่อมต่อ</button></div>
+    <div class="card"><b>LINE</b>
+    <div class="meta">สถานะ: ${settings.hasToken?'✅ มี Channel access token':'⚠️ ยังไม่ได้ใส่ token'} · ${settings.linked?'✅ ผูกบัญชีไลน์แล้ว':'⚠️ ยังไม่ได้ผูกบัญชี'}</div>
+    <label>Channel access token (ใส่เฉพาะตอนต้องการเปลี่ยน)</label><input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
+    <label>ส่งสรุปแจ้งเตือนทุกวันเวลา</label>
+    <select id="l-hour">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h==(settings.hour??8)?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveLine()">บันทึก</button><button class="btn" style="background:transparent;color:var(--ink);border:1px solid var(--line)" onclick="testLine()">ส่งข้อความทดสอบ</button></div>
+    <div class="sub">ผูกไลน์: เพิ่มบอทเป็นเพื่อน แล้วพิมพ์ <code>ผูก รหัสผ่าน</code> ในแชต</div>
+    <div class="sub">Webhook URL สำหรับ LINE Developers: <code>${esc(cfg.url||'(ใส่ URL ด้านบนก่อน)')}</code></div></div>`;
+}
+async function saveCfg(){
+  cfg={url:$('#c-url').value.trim(),key:$('#c-key').value.trim()};
+  localStorage.setItem('sec_cfg',JSON.stringify(cfg));
+  try{settings=await api('getSettings');toast('เชื่อมต่อสำเร็จ');await reload();tab='settings';render()}catch(e){toast(e.message)}
+}
+async function saveLine(){
+  try{await api('saveSettings',{lineToken:$('#l-token').value,hour:$('#l-hour').value});settings=await api('getSettings');toast('บันทึกแล้ว');render()}catch(e){toast(e.message)}
+}
+async function testLine(){try{const j=await api('testLine');toast(j.ok?'ส่งแล้ว เช็คในไลน์ครับ':'ส่งไม่สำเร็จ (ตรวจ token / การผูกบัญชี)')}catch(e){toast(e.message)}}
+
+/* ===== การทำงานร่วม ===== */
+async function save(type,d){try{await api('add',{type,data:d});toast('บันทึกแล้ว');await reload()}catch(e){toast(e.message)}}
+async function setDone(type,id){try{await api('update',{type,id,data:{status:'done'}});await reload()}catch(e){toast(e.message)}}
+async function reopen(type,id){try{await api('update',{type,id,data:{status:'open'}});await reload()}catch(e){toast(e.message)}}
+async function del(type,id){if(!confirm('ลบรายการ '+id+' ?'))return;try{await api('delete',{type,id});await reload()}catch(e){toast(e.message)}}
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const v={task:viewTask,swap:viewSwap,event:viewEvent,settings:viewSettings}[tab];
+  $('#main').innerHTML=v();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=async()=>{tab=b.dataset.t;render();if(tab==='settings'&&cfg.url){try{settings=await api('getSettings');render()}catch(e){}}});
+render();
+if(cfg.url&&cfg.key)reload();
+</script>
+</body>
+</html>
