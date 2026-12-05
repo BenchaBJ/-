@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เลขาส่วนตัว · Bento Workspace</title>
+<title>เลขาส่วนตัว · Bento Workspace + Gemini</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +54,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'
 
 /* Mobile Nav */
 .mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(21,18,16,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20;justify-content:space-around}
-.mob-nav button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.7rem;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.mob-nav button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.68rem;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 .mob-nav button.on{color:var(--acc-2);font-weight:700;background:rgba(224,109,83,.12)}
 
 /* Bento Grids */
@@ -75,7 +75,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'
 
 /* Cards & KPIs */
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.98rem;margin-bottom:10px}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.98rem;margin-bottom:10px;flex-wrap:wrap}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:4px}
 .kpi .k-lbl{font-size:.78rem;color:var(--mute)}
 .kpi .k-val{font-size:1.45rem;font-weight:700;letter-spacing:-.02em}
@@ -88,7 +88,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'
 .ring span{position:relative;z-index:1;font-size:.9rem;font-weight:700}
 
 .bar-row{margin:8px 0}
-.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px}
+.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px;gap:8px}
 .bar-track{height:8px;border-radius:999px;background:var(--chip);overflow:hidden}
 .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
 
@@ -99,6 +99,11 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'
 .vbar.inc-b{background:var(--ok)}
 .vbar.exp-b{background:linear-gradient(180deg,var(--acc-2),var(--acc))}
 .vbar-lbl{font-size:.72rem;color:var(--mute)}
+
+/* Gemini Box */
+.ai-box{background:linear-gradient(145deg,rgba(224,109,83,.11),rgba(240,154,89,.05));border:1px solid rgba(224,109,83,.35);border-radius:18px;padding:16px;margin-bottom:14px}
+.ai-reply{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.9rem;white-space:pre-line;line-height:1.6}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 
 /* Forms */
 label{display:block;font-size:.82rem;color:var(--mute);margin:10px 0 4px}
@@ -161,7 +166,7 @@ th{color:var(--mute);font-size:.76rem;font-weight:600}
       <div class="brand-badge">L</div>
       <div>
         <div class="brand-title">เลขาส่วนตัว</div>
-        <div class="brand-sub">Bento Workspace v3</div>
+        <div class="brand-sub">Bento + Gemini v4</div>
       </div>
     </div>
     <nav class="nav-list" id="side-nav"></nav>
@@ -175,7 +180,7 @@ th{color:var(--mute);font-size:.76rem;font-weight:600}
     <div class="topbar">
       <div>
         <h1 id="page-title">ภาพรวม</h1>
-        <p id="page-sub">สรุปงาน เวร วันสำคัญ บัญชี และพอร์ตหุ้นอเมริกา</p>
+        <p id="page-sub">สรุปงาน เวร วันสำคัญ บัญชี พอร์ตหุ้น และ AI Gemini</p>
       </div>
       <div class="top-actions">
         <button class="btn ghost sm num" id="fx-toggle" onclick="toggleFx()">สกุลหุ้น: USD + THB</button>
@@ -200,6 +205,7 @@ const NAV_ITEMS=[
   {id:'event',icon:'★',label:'วันสำคัญ'},
   {id:'money',icon:'฿',label:'บัญชี'},
   {id:'stock',icon:'↗',label:'พอร์ตหุ้น'},
+  {id:'gemini',icon:'✦',label:'Gemini AI'},
   {id:'settings',icon:'⚙',label:'ตั้งค่า'}
 ];
 
@@ -207,10 +213,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ===== ยึดการตั้งค่าตามเครื่อง (localStorage) ===== */
-const LS_CFG='sec_v3_cfg';
-const LS_PREF='sec_v3_pref';
+const LS_CFG='sec_v4_cfg';
+const LS_PREF='sec_v4_pref';
 let cfg={};
-let pref={tab:'overview',showThb:true};
+let pref={tab:'overview',showThb:true,geminiKey:'',geminiModel:'gemini-2.5-flash'};
 try{cfg=JSON.parse(localStorage.getItem(LS_CFG)||'{}')}catch(e){}
 try{pref={...pref,...JSON.parse(localStorage.getItem(LS_PREF)||'{}')}}catch(e){}
 
@@ -222,6 +228,8 @@ let monthSel=serverToday.slice(0,7);
 let moneyType='expense';
 let stockSide='buy';
 let settings={};
+let aiLastReply='';
+let aiBusy=false;
 
 function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(pref))}
 function ymd(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
@@ -329,6 +337,65 @@ function computePortfolio(){
 function fmtStockVal(u,t){
   return pref.showThb?`<span class="num">${usd(u)}</span> <span class="meta num">(${baht(t)})</span>`:`<span class="num">${usd(u)}</span>`;
 }
+
+/* ===== ผู้ช่วย AI Gemini บนหน้าเว็บ ===== */
+async function runGeminiPrompt(customPrompt, extraContext=''){
+  const inputEl=$('#ai-prompt');
+  const promptText=String(customPrompt ?? (inputEl ? inputEl.value : '')).trim();
+  if(!promptText)return toast('พิมพ์คำถามให้ Gemini ก่อนครับ');
+  if(aiBusy)return;
+  aiBusy=true;
+  render();
+  try{
+    const res=await api('askGemini',{
+      prompt:promptText,
+      context:extraContext,
+      geminiKey:pref.geminiKey||'',
+      geminiModel:pref.geminiModel||'gemini-2.5-flash'
+    });
+    aiLastReply=res.reply||'';
+    toast('Gemini ตอบกลับแล้ว');
+  }catch(e){
+    aiLastReply='❌ '+e.message;
+    toast(e.message);
+  }finally{
+    aiBusy=false;
+    render();
+  }
+}
+
+function viewGemini(){
+  const pf=computePortfolio();
+  const stockSummary=pf.holdings.length
+    ? pf.holdings.map(h=>`${h.ticker}: ${h.shares} หุ้น, ทุนเฉลี่ย ${usd(h.avgUsd)}, ราคาปัจจุบัน ${usd(h.curPrice)}, มูลค่า ${usd(h.marketUsd)}, กำไร/ขาดทุน ${pnlStr(h.pnlUsd)} (${h.pnlPct.toFixed(1)}%)`).join(' ; ')
+    : 'ยังไม่มีหุ้นถือครอง';
+
+  return `
+    <div class="ai-box">
+      <div class="card-title">
+        <span>✦ ผู้ช่วย AI Gemini (วิเคราะห์งาน เวร บัญชี และพอร์ตหุ้น)</span>
+        <span class="tag">${esc(pref.geminiModel||'gemini-2.5-flash')}</span>
+      </div>
+      <div class="hint">แชตใน LINE ก็คุยกับ Gemini ได้เช่นกัน (พิมพ์คำถามหรือพิมพ์ <code>ถาม ...</code>)</div>
+
+      <div class="ai-chips">
+        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปสิ่งที่ต้องโฟกัสวันนี้และจัดลำดับความสำคัญของงานค้าง เวรค้าง และวันสำคัญให้หน่อย')">สรุปโฟกัสวันนี้</button>
+        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยวิเคราะห์รายรับ-รายจ่ายเดือนนี้และจุดที่ควรระวังเรื่องการใช้จ่ายให้หน่อย')">วิเคราะห์บัญชีเดือนนี้</button>
+        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยวิเคราะห์สัดส่วนและกำไร/ขาดทุนของพอร์ตหุ้นอเมริการายไม้ปัจจุบันให้หน่อย', ${JSON.stringify('สรุปพอร์ตหุ้น: '+stockSummary)})">วิเคราะห์พอร์ตหุ้น</button>
+      </div>
+
+      <label>พิมพ์คำถามถึง Gemini</label>
+      <textarea id="ai-prompt" placeholder="เช่น วันนี้ควรทำอะไรก่อนดี หรือ เดือนนี้ใช้จ่ายหมวดไหนเยอะสุด?"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="runGeminiPrompt()" ${aiBusy?'disabled':''}>${aiBusy?'⏳ กำลังคิด...':'✦ ส่งคำถามให้ Gemini'}</button>
+        ${aiLastReply?`<button class="btn ghost" style="margin-top:12px" onclick="aiLastReply='';render()">ล้างคำตอบ</button>`:''}
+      </div>
+
+      ${aiLastReply?`<div class="ai-reply">${esc(aiLastReply)}</div>`:''}
+    </div>
+  `;
+}
+function pnlStr(n){return (n>=0?'+':'')+usd(n)}
 
 /* ===== ภาพรวม (Bento Overview) ===== */
 function viewOverview(){
@@ -777,12 +844,12 @@ async function refreshStockPrices(){
   }catch(e){toast(e.message)}
 }
 
-/* ===== ตั้งค่า (ยึดตามเครื่องนี้) ===== */
+/* ===== ตั้งค่า (ยึดตามเครื่องนี้ + Gemini API Key) ===== */
 function viewSettings(){
   return `<div class="bento-2">
     <div class="card">
       <b>เชื่อมต่อหลังบ้าน (บันทึกเฉพาะในเครื่องนี้)</b>
-      <div class="hint" style="margin-bottom:8px">การตั้งค่า URL, รหัสผ่าน และหน้าเริ่มต้นจะถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น</div>
+      <div class="hint" style="margin-bottom:8px">การตั้งค่า URL, รหัสผ่าน, หน้าเริ่มต้น และ Gemini Key ของเครื่องนี้จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้</div>
       <label>Web App URL ของ Apps Script</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
       <label>รหัสผ่าน (API_KEY)</label><input id="c-key" type="password" value="${esc(cfg.key||'')}">
       <label>หน้าเริ่มต้นเมื่อเปิดแอปบนเครื่องนี้</label>
@@ -796,14 +863,22 @@ function viewSettings(){
     </div>
 
     <div class="card">
-      <b>LINE และเวลาแจ้งเตือนรายวัน</b>
-      <div class="meta">สถานะ: ${settings.hasToken?'✅ มี Channel access token':'⚠️ ยังไม่ได้ใส่ token'} · ${settings.linked?'✅ ผูกบัญชีไลน์แล้ว':'⚠️ ยังไม่ได้ผูกบัญชี'}</div>
-      <label>Channel access token (ใส่เฉพาะตอนต้องการเปลี่ยน)</label><input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
+      <b>LINE และ AI Gemini</b>
+      <div class="meta">LINE: ${settings.hasToken?'✅ มี Token':'⚠️ ยังไม่มี Token'} · ${settings.linked?'✅ ผูกบัญชีแล้ว':'⚠️ ยังไม่ผูกบัญชี'}</div>
+      <div class="meta">Gemini: ${(pref.geminiKey||settings.hasGeminiKey)?'✅ พร้อมใช้งาน':'⚠️ ยังไม่ได้ใส่ Gemini API Key'} · โมเดล <code>${esc(pref.geminiModel||settings.geminiModel||'gemini-2.5-flash')}</code></div>
+      <label>Gemini API Key (เก็บในเครื่องนี้ และอัปเดตลงหลังบ้านให้ LINE ใช้ด้วยได้)</label>
+      <input id="g-key" type="password" value="${esc(pref.geminiKey||'')}" placeholder="${settings.hasGeminiKey?'•••••••• (มีในหลังบ้านแล้ว)':'วาง Gemini API Key ที่นี่'}">
+      <label>โมเดล Gemini</label>
+      <select id="g-model">
+        ${['gemini-2.5-flash','gemini-2.5-pro'].map(m=>`<option value="${m}" ${(pref.geminiModel||settings.geminiModel||'gemini-2.5-flash')===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+      <label>Channel access token ของ LINE (ใส่เฉพาะตอนต้องการเปลี่ยน)</label>
+      <input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
       <label>ส่งสรุปแจ้งเตือนทุกวันเวลา</label>
       <select id="l-hour">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h==(settings.hour??8)?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="saveLine()">บันทึก</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ส่งข้อความทดสอบ</button>
+        <button class="btn" onclick="saveLine()">บันทึก LINE & Gemini</button>
+        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ส่งข้อความทดสอบ LINE</button>
       </div>
       <div class="sub">ผูกไลน์: เพิ่มบอทเป็นเพื่อน แล้วพิมพ์ <code>ผูก รหัสผ่าน</code> ในแชต · พิมพ์ <code>ช่วยเหลือ</code> เพื่อดูคำสั่งทั้งหมด</div>
     </div>
@@ -819,14 +894,33 @@ async function saveCfg(){
 }
 function clearLocalCfg(){
   localStorage.removeItem(LS_CFG);
+  pref.geminiKey='';
+  savePref();
   cfg={};
   updateConnBadge(false);
-  toast('ล้างค่าการเชื่อมต่อในเครื่องนี้แล้ว');
+  toast('ล้างค่าในเครื่องนี้แล้ว');
   render();
 }
 async function saveLine(){
-  try{await api('saveSettings',{lineToken:$('#l-token').value,hour:$('#l-hour').value});settings=await api('getSettings');toast('บันทึกแล้ว');render()}
-  catch(e){toast(e.message)}
+  const gk=$('#g-key').value.trim();
+  const gm=$('#g-model').value;
+  if(gk)pref.geminiKey=gk;
+  pref.geminiModel=gm;
+  savePref();
+  try{
+    await api('saveSettings',{
+      lineToken:$('#l-token').value,
+      hour:$('#l-hour').value,
+      geminiKey:gk,
+      geminiModel:gm
+    });
+    settings=await api('getSettings');
+    toast('บันทึก LINE และ Gemini แล้ว');
+    render();
+  }catch(e){
+    toast('บันทึกในเครื่องนี้แล้ว (หลังบ้าน: '+e.message+')');
+    render();
+  }
 }
 async function testLine(){
   try{const j=await api('testLine');toast(j.ok?'ส่งแล้ว เช็คในไลน์ครับ':'ส่งไม่สำเร็จ (ตรวจ token / การผูกบัญชี)')}
@@ -866,13 +960,14 @@ function render(){
   renderNav();
   $('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';
   const titles={
-    overview:['ภาพรวม (Overview)','สรุปงาน เวร วันสำคัญ บัญชี และพอร์ตหุ้นอเมริกา'],
+    overview:['ภาพรวม (Overview)','สรุปงาน เวร วันสำคัญ บัญชี พอร์ตหุ้น และ AI Gemini'],
     task:['งาน (Tasks)','จัดการงานค้าง วันครบกำหนด และการแจ้งเตือนใน LINE'],
     swap:['แลกเวร (Swaps)','ติ๊กครบทั้ง 2 ฝั่ง รายการจะปิดให้อัตโนมัติ'],
     event:['วันสำคัญ (Events)','นัดหมาย สถานที่ ชุดที่ใส่ และเวลา'],
     money:['บัญชีรายรับ-รายจ่าย','สแกนสลิป OCR เก็บไฟล์ลง Drive และกราฟสรุป'],
     stock:['พอร์ตหุ้นอเมริกา (US Stocks)','บันทึกรายไม้ซื้อ/ขาย เชื่อมต่อราคา GOOGLEFINANCE'],
-    settings:['ตั้งค่า (Settings)','ยึดการตั้งค่าตามเครื่องนี้ · เชื่อมต่อ API และ LINE']
+    gemini:['Gemini AI Assistant','ผู้ช่วยวิเคราะห์งาน เวร บัญชี และพอร์ตหุ้นอเมริกา'],
+    settings:['ตั้งค่า (Settings)','ยึดการตั้งค่าตามเครื่องนี้ · เชื่อมต่อ API, LINE และ Gemini']
   };
   const [pt,ps]=titles[tab]||['เลขาส่วนตัว',''];
   $('#page-title').textContent=pt;
@@ -885,6 +980,7 @@ function render(){
     event:viewEvent,
     money:viewMoney,
     stock:viewStock,
+    gemini:viewGemini,
     settings:viewSettings
   };
   $('#main').innerHTML=(views[tab]||viewOverview)();
