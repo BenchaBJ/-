@@ -1,1352 +1,2067 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เลขาส่วนตัว · Bento Workspace + Gemini</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#0e0c0b;
-  --panel:#151210;
-  --card:#1b1715;
-  --card-2:#231e1b;
-  --ink:#f5efe8;
-  --mute:#a69b91;
-  --line:#2d2622;
-  --acc:#e06d53;
-  --acc-2:#f09a59;
-  --acc-ink:#190c08;
-  --ok:#48b87a;
-  --ok-bg:rgba(72,184,122,.14);
-  --warn:#f06d5e;
-  --warn-bg:rgba(240,109,94,.16);
-  --chip:#28221e;
-  --ring-track:#2d2622;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans','Noto Sans Thai',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
-.num{font-variant-numeric:tabular-nums}
-
-/* App Shell */
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 8px}
-.brand-badge{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);display:grid;place-items:center;font-weight:700;font-size:1.05rem;box-shadow:0 6px 20px rgba(224,109,83,.25)}
-.brand-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
-.brand-sub{font-size:.74rem;color:var(--mute)}
-.nav-list{display:flex;flex-direction:column;gap:3px}
-.nav-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid transparent;background:transparent;color:var(--mute);padding:9px 11px;border-radius:12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left;transition:.16s}
-.nav-btn:hover{background:var(--card);color:var(--ink)}
-.nav-btn.on{background:linear-gradient(135deg,rgba(224,109,83,.2),rgba(240,154,89,.1));color:var(--ink);border-color:rgba(224,109,83,.42);font-weight:600}
-.nav-left{display:flex;align-items:center;gap:9px}
-.nav-cnt{font-size:.72rem;background:var(--chip);color:var(--mute);padding:2px 7px;border-radius:999px}
-.nav-btn.on .nav-cnt{background:var(--acc);color:var(--acc-ink);font-weight:700}
-.side-foot{margin-top:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.78rem;color:var(--mute)}
-.side-foot strong{color:var(--ink);display:block;margin-bottom:2px}
-
-.main-area{min-width:0;padding:22px 26px 48px;max-width:1280px;width:100%;margin:0 auto}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.topbar h1{margin:0;font-size:1.45rem;font-weight:700;letter-spacing:-.02em}
-.topbar p{margin:2px 0 0;color:var(--mute);font-size:.86rem}
-.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-
-/* Mobile Nav */
-.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(21,18,16,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px;z-index:20;overflow-x:auto;gap:4px}
-.mob-nav button{flex:0 0 auto;min-width:62px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.68rem;padding:6px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-.mob-nav button.on{color:var(--acc-2);font-weight:700;background:rgba(224,109,83,.14)}
-
-/* Bento Grids */
-.bento-2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
-.bento-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.bento-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:980px){
-  .bento-2,.bento-3{grid-template-columns:1fr}
-  .bento-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media (max-width:780px){
-  .app{grid-template-columns:1fr}
-  .sidebar{display:none}
-  .mob-nav{display:flex}
-  .main-area{padding:16px 14px 86px}
-  .bento-4{grid-template-columns:1fr 1fr}
-}
-
-/* Cards & KPIs */
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.98rem;margin-bottom:10px;flex-wrap:wrap}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:4px}
-.kpi.hero{background:linear-gradient(145deg,rgba(224,109,83,.18),rgba(240,154,89,.08));border-color:rgba(224,109,83,.45)}
-.kpi .k-lbl{font-size:.78rem;color:var(--mute)}
-.kpi .k-val{font-size:1.42rem;font-weight:700;letter-spacing:-.02em}
-.kpi .k-sub{font-size:.78rem;color:var(--mute)}
-
-/* Ring & Bars */
-.ring-wrap{display:flex;align-items:center;gap:16px}
-.ring{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;position:relative}
-.ring::before{content:"";width:56px;height:56px;border-radius:50%;background:var(--card);position:absolute}
-.ring span{position:relative;z-index:1;font-size:.9rem;font-weight:700}
-
-.bar-row{margin:8px 0}
-.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px;gap:8px}
-.bar-track{height:8px;border-radius:999px;background:var(--chip);overflow:hidden}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
-
-.vbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:124px;padding-top:12px}
-.vbar-col{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:5px}
-.vbar-pair{display:flex;align-items:flex-end;gap:3px;height:86px;width:100%;justify-content:center}
-.vbar{width:10px;border-radius:6px 6px 2px 2px;min-height:3px;transition:.25s}
-.vbar.inc-b{background:var(--ok)}
-.vbar.exp-b{background:linear-gradient(180deg,var(--acc-2),var(--acc))}
-.vbar-lbl{font-size:.72rem;color:var(--mute)}
-
-/* Gemini Box */
-.ai-box{background:linear-gradient(145deg,rgba(224,109,83,.11),rgba(240,154,89,.05));border:1px solid rgba(224,109,83,.35);border-radius:18px;padding:16px;margin-bottom:14px}
-.ai-reply{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.9rem;white-space:pre-line;line-height:1.6}
-.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-
-/* Forms */
-label{display:block;font-size:.82rem;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 11px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--acc)}
-textarea{min-height:58px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:520px){.row{grid-template-columns:1fr}}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips label,.chk{display:flex;align-items:center;gap:6px;margin:0;background:var(--chip);color:var(--ink);padding:6px 11px;border-radius:999px;font-size:.82rem;cursor:pointer;border:1px solid transparent}
-.chips input,.chk input{width:auto;accent-color:var(--acc)}
-.chk{border-radius:11px;padding:8px 12px;font-size:.88rem}
-
-/* Buttons & Tags */
-.btn{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);border:0;border-radius:11px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;display:inline-flex;align-items:center;gap:6px}
-.btn.sm{margin-top:0;padding:7px 12px;font-size:.82rem;border-radius:9px}
-.btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:500;margin:0;padding:6px 11px;font-size:.82rem}
-.btn.ghost.danger{color:var(--warn);background:var(--warn-bg);border-color:transparent}
-
-.item h3{margin:0;font-size:.98rem;font-weight:600}
-.meta{font-size:.83rem;color:var(--mute)}
-.tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);margin-left:6px;vertical-align:middle}
-.tag.late{background:var(--warn-bg);color:var(--warn)}
-.tag.buy,.tag.ok{background:var(--ok-bg);color:var(--ok)}
-.tag.sell{background:var(--warn-bg);color:var(--warn)}
-.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.ticks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.empty{color:var(--mute);text-align:center;padding:22px 10px;font-size:.88rem}
-.sub{font-size:.78rem;color:var(--mute);margin-top:4px}
-.hint{font-size:.78rem;color:var(--mute);margin:4px 0 0}
-details summary{cursor:pointer;color:var(--mute);margin:10px 0;font-size:.88rem}
-code{background:var(--chip);padding:2px 6px;border-radius:6px;font-size:.8rem;color:var(--acc-2)}
-
-.seg{display:flex;gap:8px}
-.seg label{flex:1;justify-content:center;margin:0;padding:9px;border:1px solid var(--line);background:var(--panel);border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.9rem}
-.seg input{width:auto}
-.seg label.on{border-color:var(--acc);background:rgba(224,109,83,.15);font-weight:700}
-
-.inc{color:var(--ok)}
-.exp{color:var(--warn)}
-.money-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.money-amt{font-weight:700;white-space:nowrap;font-size:.98rem}
-.slipbox{border:1px dashed var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--panel)}
-.slipbox img{max-width:100%;max-height:200px;border-radius:10px;margin-top:8px}
-
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.85rem}
-th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mute);font-size:.76rem;font-weight:600}
-
-#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:600;font-size:.88rem}
-@media (min-width:781px){#toast{bottom:22px}}
-#toast.show{opacity:1}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เลขาส่วนตัว v5 — แดชบอร์ด & ผู้ช่วย AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(79, 70, 229, 0.3);
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+  </style>
 </head>
-<body>
-<div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-badge">L</div>
-      <div>
-        <div class="brand-title">เลขาส่วนตัว</div>
-        <div class="brand-sub">Bento Workspace v5</div>
-      </div>
-    </div>
-    <nav class="nav-list" id="side-nav"></nav>
-    <div class="side-foot" id="side-status">
-      <strong>สถานะการเชื่อมต่อ</strong>
-      <span>กำลังตรวจสอบ...</span>
-    </div>
-  </aside>
+<body class="min-h-screen flex flex-col">
 
-  <div class="main-area">
-    <div class="topbar">
-      <div>
-        <h1 id="page-title">ภาพรวม</h1>
-        <p id="page-sub">สรุปสินทรัพย์รวม เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และชีวิตประจำวัน</p>
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          ล5
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">เลขาส่วนตัว v5</h1>
+            <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              โหมดทดลอง (Demo)
+            </span>
+          </div>
+          <p id="statusSubtext" class="text-xs text-slate-500 truncate">พร้อมใช้งาน — ทดลองข้อมูลตัวอย่างหรือเชื่อมต่อ Google Apps Script</p>
+        </div>
       </div>
-      <div class="top-actions">
-        <button class="btn ghost sm num" id="fx-toggle" onclick="toggleFx()">สกุลหุ้น: USD + THB</button>
-        <button class="btn ghost sm" onclick="reload(true)">↻ ซิงค์ข้อมูล</button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="refreshAll()" title="รีเฟรชข้อมูลทั้งหมด" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5">
+          <span id="refreshIcon">↻</span>
+          <span class="hidden md:inline">รีเฟรช</span>
+        </button>
+        <button onclick="refreshMarketPrices()" title="อัปเดตราคาหุ้น & ค่าเงิน USD/THB" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center gap-1.5">
+          <span>📈</span>
+          <span class="hidden lg:inline">อัปเดตราคา</span>
+        </button>
+        <button onclick="checkDividendsNow()" title="ตรวจปันผลหุ้นอเมริกาอัตโนมัติ" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 transition flex items-center gap-1.5">
+          <span>💵</span>
+          <span class="hidden lg:inline">ตรวจปันผล</span>
+        </button>
+        <button onclick="openAiModal()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 transition flex items-center gap-1.5">
+          <span>✨</span>
+          <span class="hidden sm:inline">ถาม AI</span>
+        </button>
+        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white transition flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">ตั้งค่า</span>
+        </button>
       </div>
     </div>
-    <main id="main"></main>
+
+    <!-- Category Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto">
+      <nav id="tabNav" class="flex items-center gap-1.5 text-xs sm:text-sm whitespace-nowrap">
+        <button data-tab="overview" onclick="switchTab('overview')" class="tab-btn active px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">ภาพรวม</button>
+        <button data-tab="tasks" onclick="switchTab('tasks')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">งาน & แลกเวร</button>
+        <button data-tab="events" onclick="switchTab('events')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">วันสำคัญ</button>
+        <button data-tab="money" onclick="switchTab('money')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">บัญชีไทย</button>
+        <button data-tab="stocks" onclick="switchTab('stocks')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">หุ้น US & ปันผล</button>
+        <button data-tab="usd" onclick="switchTab('usd')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">กระเป๋า USD</button>
+        <button data-tab="debts" onclick="switchTab('debts')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">หนี้สิน & QR</button>
+        <button data-tab="misc" onclick="switchTab('misc')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">ลิงก์ & สุขภาพ</button>
+        <button data-tab="ai" onclick="switchTab('ai')" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">ผู้ช่วย AI</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Demo Notice Banner -->
+    <div id="demoBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="text-xs sm:text-sm text-amber-900">
+        <span class="font-semibold">กำลังแสดงข้อมูลตัวอย่าง (Demo Data)</span> — คุณสามารถกดเพิ่ม/แก้ไข/ลบรายการ และทดสอบแนบ QR ในช่องหนี้สินได้ทันที หรือกด <span class="font-semibold underline">ตั้งค่า</span> เพื่อกรอก URL ของ Google Apps Script Web App
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">คืนค่าข้อมูลตัวอย่าง</button>
+        <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white transition">เชื่อมต่อหลังบ้าน</button>
+      </div>
+    </div>
+
+    <!-- 6 KPI Summary Cards -->
+    <section id="kpiGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">งานค้าง</div>
+        <div id="kpiTasks" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        <div id="kpiTasksSub" class="text-[11px] text-slate-400 mt-1">รายการที่ต้องทำ</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">เวรค้าง</div>
+        <div id="kpiSwaps" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
+        <div id="kpiSwapsSub" class="text-[11px] text-slate-400 mt-1">รอแลกคืน / รอยืนยัน</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">บัญชีไทยเดือนนี้</div>
+        <div id="kpiMoneyNet" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">฿0</div>
+        <div id="kpiMoneySub" class="text-[11px] text-slate-400 mt-1">รับ - จ่าย เดือนปัจจุบัน</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">กระเป๋า USD คงเหลือ</div>
+        <div id="kpiUsd" class="text-xl sm:text-2xl font-bold text-sky-600 mt-1">$0.00</div>
+        <div id="kpiUsdSub" class="text-[11px] text-slate-400 mt-1">เรท 1 USD ≈ ฿34.00</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">มูลค่าหุ้น US ปัจจุบัน</div>
+        <div id="kpiStocksVal" class="text-xl sm:text-2xl font-bold text-violet-600 mt-1">$0.00</div>
+        <div id="kpiStocksSub" class="text-[11px] text-slate-400 mt-1">ปันผลสุทธิ $0.00</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+        <div class="text-xs text-slate-500 font-medium">หนี้สินคงค้างสุทธิ</div>
+        <div id="kpiDebtsNet" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">฿0</div>
+        <div id="kpiDebtsSub" class="text-[11px] text-slate-400 mt-1">รับคืน - ต้องจ่าย</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-base text-slate-900">แจ้งเตือน & รายการเร่งด่วน (7 วันข้างหน้า / เลยกำหนด)</h2>
+              <p class="text-xs text-slate-500">รวมงานค้าง เวรค้าง และวันสำคัญที่ใกล้ถึง</p>
+            </div>
+            <span id="todayLabel" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700"></span>
+          </div>
+          <div id="overviewAlerts" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <h2 class="font-bold text-base text-slate-900">สรุปสถานะการเงิน & พอร์ต</h2>
+          <div id="overviewFinanceSummary" class="space-y-3 text-sm"></div>
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+            <button onclick="switchTab('debts')" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition">ดูหนี้สิน & QR</button>
+            <button onclick="switchTab('stocks')" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-violet-50 hover:bg-violet-100 text-violet-700 transition">ดูหุ้น & ปันผล</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TASKS & SWAPS -->
+    <section id="tab-tasks" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Tasks -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-slate-900">รายการงาน (Tasks)</h2>
+            <button onclick="toggleTaskFilter()" id="taskFilterBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">แสดง: ค้างอยู่</button>
+          </div>
+          <form onsubmit="submitTask(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+            <input id="taskTitle" type="text" required placeholder="ชื่องาน เช่น ส่งรายงาน..." class="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="taskDue" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="taskNote" type="text" placeholder="บันทึกเพิ่มเติม (ถ้ามี)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">+ เพิ่มงาน</button>
+          </form>
+          <div id="tasksList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Swaps -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-slate-900">แลกเวร (Swaps)</h2>
+            <span class="text-xs text-slate-400">ติ๊กครบ 2 ฝั่ง = ปิดเวรอัตโนมัติ</span>
+          </div>
+          <form onsubmit="submitSwap(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+            <input id="swapWho" type="text" required placeholder="แลกกับใคร เช่น พี่เมย์" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <select id="swapDir" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="i_owe">เราต้องแลกเวรคืนเขา</option>
+              <option value="they_owe">เขาต้องแลกเวรคืนเรา</option>
+            </select>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">วันที่เวร</label>
+              <input id="swapShift" type="date" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">วันนัดคืนเวร</label>
+              <input id="swapReturn" type="date" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm" />
+            </div>
+            <input id="swapNote" type="text" placeholder="หมายเหตุเวร" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">+ เพิ่มแลกเวร</button>
+          </form>
+          <div id="swapsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EVENTS -->
+    <section id="tab-events" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <h2 class="font-bold text-base text-slate-900">วันสำคัญ & นัดหมาย (Events)</h2>
+        <form onsubmit="submitEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <input id="evTitle" type="text" required placeholder="ชื่องาน/วันสำคัญ" class="lg:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="evDate" type="date" required class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="evPlace" type="text" placeholder="สถานที่" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="evOutfit" type="text" placeholder="การแต่งกาย" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">+ เพิ่มวันสำคัญ</button>
+        </form>
+        <div id="eventsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MONEY (THB + SLIP) -->
+    <section id="tab-money" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base text-slate-900">บัญชีรายรับ-รายจ่ายไทย & สลิป (Money)</h2>
+          <div id="moneyMonthSummary" class="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl"></div>
+        </div>
+        <form onsubmit="submitMoney(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <select id="mType" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm">
+            <option value="expense">รายจ่าย (-)</option>
+            <option value="income">รายรับ (+)</option>
+          </select>
+          <input id="mCategory" type="text" placeholder="หมวด เช่น อาหาร, เดินทาง" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="mTitle" type="text" required placeholder="รายการ เช่น ข้าวมันไก่" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="mAmount" type="number" step="0.01" required placeholder="จำนวนเงิน (บาท)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="mDate" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">+ บันทึกรายการ</button>
+          <div class="sm:col-span-2 lg:col-span-4 flex items-center gap-2">
+            <input id="mSlipFile" type="file" accept="image/*" onchange="handleSlipFileChange(this)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+            <span id="mSlipStatus" class="text-xs text-slate-500 shrink-0"></span>
+          </div>
+          <input id="mSlipUrl" type="url" placeholder="หรือวางลิงก์สลิป (ถ้ามี)" class="sm:col-span-2 lg:col-span-2 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs" />
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2.5 px-3">รหัส</th>
+                <th class="py-2.5 px-3">วันที่</th>
+                <th class="py-2.5 px-3">หมวด / รายการ</th>
+                <th class="py-2.5 px-3 text-right">จำนวนเงิน</th>
+                <th class="py-2.5 px-3 text-center">สลิป</th>
+                <th class="py-2.5 px-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="moneyTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: STOCKS & DIVIDENDS -->
+    <section id="tab-stocks" class="tab-panel hidden space-y-6">
+      <!-- Stocks -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">พอร์ตหุ้นอเมริการายไม้ (Stocks)</h2>
+            <p id="fxInfoText" class="text-xs text-slate-500">อัตราแลกเปลี่ยนอ้างอิง: 1 USD = ฿34.00</p>
+          </div>
+          <button onclick="refreshMarketPrices()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200">↻ อัปเดตราคาหุ้น</button>
+        </div>
+
+        <form onsubmit="submitStock(event)" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <input id="stTicker" type="text" required placeholder="Ticker เช่น AAPL" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm uppercase" />
+          <select id="stSide" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm">
+            <option value="buy">ซื้อ (Buy)</option>
+            <option value="sell">ขาย (Sell)</option>
+          </select>
+          <input id="stShares" type="number" step="0.0001" required placeholder="จำนวนหุ้น" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="stPrice" type="number" step="0.0001" required placeholder="ราคา/หุ้น (USD)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="stFee" type="number" step="0.01" placeholder="ค่าธรรมเนียม ($)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="stDate" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold transition">+ บันทึกไม้</button>
+        </form>
+
+        <div id="stockPositionsSummary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 px-3">รหัส</th>
+                <th class="py-2 px-3">วันที่</th>
+                <th class="py-2 px-3">หุ้น</th>
+                <th class="py-2 px-3">ฝั่ง</th>
+                <th class="py-2 px-3 text-right">จำนวน</th>
+                <th class="py-2 px-3 text-right">ราคา (USD)</th>
+                <th class="py-2 px-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="stocksTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Dividends -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">ปันผลหุ้นอเมริกา (Dividends · หักภาษี ณ ที่จ่าย 15%)</h2>
+            <p id="divTotalSummary" class="text-xs text-slate-500">ปันผลสุทธิสะสม: $0.00</p>
+          </div>
+          <button onclick="checkDividendsNow()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200">🔎 ตรวจปันผลอัตโนมัติ</button>
+        </div>
+
+        <form onsubmit="submitDividend(event)" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <input id="dvTicker" type="text" required placeholder="Ticker เช่น SCHD" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm uppercase" />
+          <input id="dvDate" type="date" required class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="dvGross" type="number" step="0.0001" required placeholder="ปันผลก่อนหัก ($)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <select id="dvWithheld" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm">
+            <option value="1">หักภาษี 15% แล้ว</option>
+            <option value="0">ยังไม่หักภาษี</option>
+          </select>
+          <input id="dvNote" type="text" placeholder="หมายเหตุ" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">+ บันทึกปันผล</button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 px-3">รหัส</th>
+                <th class="py-2 px-3">วันที่จ่าย</th>
+                <th class="py-2 px-3">หุ้น</th>
+                <th class="py-2 px-3 text-right">ก่อนหัก</th>
+                <th class="py-2 px-3 text-center">ภาษี 15%</th>
+                <th class="py-2 px-3 text-right">สุทธิ (USD)</th>
+                <th class="py-2 px-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="divTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: USD WALLET -->
+    <section id="tab-usd" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">กระเป๋าเงินดอลลาร์ต่างประเทศ (UsdWallet)</h2>
+            <p class="text-xs text-slate-500">รายการ "แลกเงินเข้ากระเป๋า" จะสร้างรายจ่ายในบัญชีไทยให้อัตโนมัติ</p>
+          </div>
+          <div id="usdBalanceBadge" class="text-sm font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3.5 py-1.5 rounded-xl">คงเหลือ $0.00</div>
+        </div>
+
+        <form onsubmit="submitUsd(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+          <select id="uType" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm">
+            <option value="exchange">แลกเงินเข้ากระเป๋า (ตัดบัญชีไทย)</option>
+            <option value="deposit">ฝากเงิน USD เข้ากระเป๋า</option>
+            <option value="withdraw">ถอนเงิน USD ออกจากกระเป๋า</option>
+          </select>
+          <input id="uAmountUsd" type="number" step="0.01" required placeholder="จำนวน USD ($)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="uThbAmount" type="number" step="0.01" placeholder="ยอดเงินบาท (฿ ถ้าแลกเงิน)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="uDate" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <input id="uNote" type="text" placeholder="หมายเหตุ" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition">+ บันทึกรายการ USD</button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 px-3">รหัส</th>
+                <th class="py-2 px-3">วันที่</th>
+                <th class="py-2 px-3">ประเภท</th>
+                <th class="py-2 px-3 text-right">จำนวน USD</th>
+                <th class="py-2 px-3 text-right">ยอดบาท / เรท</th>
+                <th class="py-2 px-3">หมายเหตุ</th>
+                <th class="py-2 px-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="usdTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: DEBTS + QR ATTACHMENT -->
+    <section id="tab-debts" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">ติดตามหนี้สิน & เงินยืม (Debts) — รองรับแนบ QR</h2>
+            <p class="text-xs text-slate-500">แนบรูป QR PromptPay / เลขบัญชี เพื่อเปิดดูได้ทันทีทั้งบนเว็บและใน LINE</p>
+          </div>
+          <div id="debtTotalsBadge" class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 px-3.5 py-1.5 rounded-xl"></div>
+        </div>
+
+        <form onsubmit="submitDebt(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <select id="dDir" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm">
+              <option value="owe_me">เขาติดเรา (รอรับคืน)</option>
+              <option value="i_owe">เราติดเขา (ต้องจ่ายคืน)</option>
+            </select>
+            <input id="dPerson" type="text" required placeholder="ชื่อบุคคล เช่น บีม" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="dAmount" type="number" step="0.01" required placeholder="จำนวนเงิน (บาท)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="dDue" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="dNote" type="text" placeholder="รายละเอียด เช่น ค่าข้าว/ค่าตั๋ว" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+          </div>
+
+          <!-- QR Attachment Row -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+              <label class="text-xs font-semibold text-slate-700 shrink-0">แนบรูป QR:</label>
+              <input id="dQrFile" type="file" accept="image/*" onchange="handleQrFileChange(this)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+              <input id="dQrUrl" type="url" placeholder="หรือวางลิงก์รูป QR (https://...)" class="w-full sm:w-72 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs" />
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="dQrStatus" class="text-xs text-slate-500"></span>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition shrink-0">+ บันทึกรายการหนี้</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="debtsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: LINKS & HEALTH -->
+    <section id="tab-misc" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Links -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <h2 class="font-bold text-base text-slate-900">คลังลิงก์ (Links)</h2>
+          <form onsubmit="submitLink(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+            <input id="lTitle" type="text" required placeholder="ชื่อลิงก์" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="lCategory" type="text" placeholder="หมวด เช่น บัญชี, งาน" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="lUrl" type="url" required placeholder="https://..." class="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="lNote" type="text" placeholder="บันทึกย่อ" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">+ บันทึกลิงก์</button>
+          </form>
+          <div id="linksList" class="space-y-2"></div>
+        </div>
+
+        <!-- Health -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+          <h2 class="font-bold text-base text-slate-900">บันทึกสุขภาพ (Health)</h2>
+          <form onsubmit="submitHealth(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+            <input id="hDate" type="date" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="hSleep" type="number" step="0.5" placeholder="นอน (ชม.)" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="hSymptom" type="text" placeholder="อาการ เช่น ปกติ" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="hMed" type="text" placeholder="ยา / อาหารเสริม" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <input id="hNote" type="text" placeholder="หมายเหตุเพิ่มเติม" class="sm:col-span-3 px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">+ จดสุขภาพ</button>
+          </form>
+          <div id="healthList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 9: AI ASSISTANT -->
+    <section id="tab-ai" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">ผู้ช่วย AI Gemini</h2>
+            <p class="text-xs text-slate-500">ถามสรุปงาน บัญชี ปันผล หนี้สิน หรือขอคำแนะนำจากบริบทในระบบ</p>
+          </div>
+          <span id="aiModelLabel" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700">gemini-3.5-flash-lite</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="quickAskAi('สรุปภาพรวมงานค้าง เวรค้าง และเงินคงเหลือเดือนนี้ให้หน่อย')" class="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition">สรุปภาพรวมวันนี้</button>
+          <button onclick="quickAskAi('เช็กหนี้สินคงค้างและสรุปว่าใครติดเงินเราเท่าไหร่ เราติดใครเท่าไหร่')" class="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition">สรุปหนี้สินคงค้าง</button>
+          <button onclick="quickAskAi('วิเคราะห์พอร์ตหุ้นอเมริกาและปันผลสะสมที่มีอยู่ตอนนี้')" class="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition">วิเคราะห์หุ้น & ปันผล</button>
+        </div>
+
+        <div id="aiChatLogTab" class="h-80 overflow-y-auto p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-sm"></div>
+
+        <form onsubmit="submitAiTab(event)" class="flex gap-2">
+          <input id="aiInputTab" type="text" required placeholder="พิมพ์คำถามถึงเลขา AI..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">ส่งคำถาม</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">ตั้งค่าการเชื่อมต่อ & AI</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <input id="cfgWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">API Key (รหัสผ่านระบบ)</label>
+            <input id="cfgApiKey" type="password" placeholder="รหัสผ่านจาก setup()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชั่วโมงแจ้งเตือนรายวัน (0–23)</label>
+            <input id="cfgHour" type="number" min="0" max="23" value="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">LINE Channel Access Token (ถ้าต้องการอัปเดต)</label>
+          <input id="cfgLineToken" type="password" placeholder="เว้นว่างไว้หากไม่เปลี่ยน" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key</label>
+            <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini Model</label>
+            <input id="cfgGeminiModel" type="text" value="gemini-3.5-flash-lite" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleDemoMode()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">สลับโหมด Demo/Live</button>
+          <button type="button" onclick="testLineConnection()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">ทดสอบส่ง LINE</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">ยกเลิก</button>
+          <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white">บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
 
-<nav class="mob-nav" id="mob-nav"></nav>
-<div id="toast"></div>
+  <!-- Quick AI Modal -->
+  <div id="aiModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">✨ ถามเลขา AI ด่วน</h3>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="aiChatLogModal" class="h-64 overflow-y-auto p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-sm"></div>
+      <form onsubmit="submitAiModal(event)" class="flex gap-2">
+        <input id="aiInputModal" type="text" required placeholder="พิมพ์คำถาม เช่น วันนี้มีอะไรต้องทำบ้าง..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">ส่ง</button>
+      </form>
+    </div>
+  </div>
 
-<script>
-const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const EXP_CATS=['อาหาร','เดินทาง','ของใช้ในบ้าน','ค่าที่พัก/เช่า','ค่าน้ำ-ไฟ-เน็ต-โทรศัพท์','สุขภาพ','ช้อปปิ้ง','บันเทิง','ครอบครัว','การศึกษา','แลกเงินต่างประเทศ','อื่น ๆ'];
-const INC_CATS=['เงินเดือน','รายได้เสริม','ได้รับโอน','อื่น ๆ'];
-const NAV_ITEMS=[
-  {id:'overview',icon:'◈',label:'ภาพรวม'},
-  {id:'stock',icon:'↗',label:'หุ้น & ปันผล US'},
-  {id:'usd',icon:'$',label:'เงินดอล (USD)'},
-  {id:'money',icon:'฿',label:'บัญชีไทย'},
-  {id:'debt',icon:'⇄',label:'หนี้สิน/ยืม'},
-  {id:'task',icon:'✓',label:'งาน'},
-  {id:'swap',icon:'↻',label:'แลกเวร'},
-  {id:'event',icon:'★',label:'วันสำคัญ'},
-  {id:'link',icon:'⌘',label:'คลังลิงก์'},
-  {id:'health',icon:'♥',label:'สุขภาพ'},
-  {id:'gemini',icon:'✦',label:'Gemini AI'},
-  {id:'settings',icon:'⚙',label:'ตั้งค่า'}
-];
+  <!-- QR / Attachment Preview Modal -->
+  <div id="qrPreviewModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3 text-center">
+      <div class="flex items-center justify-between">
+        <h3 id="qrPreviewTitle" class="font-bold text-base text-slate-900">รูป QR แนบรายการหนี้</h3>
+        <button onclick="closeQrPreview()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="qrPreviewBody" class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col items-center justify-center min-h-[200px] gap-2"></div>
+      <div class="flex items-center justify-center gap-2 pt-1">
+        <a id="qrExternalLink" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">เปิดลิงก์ในแท็บใหม่</a>
+        <button onclick="closeQrPreview()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">ปิด</button>
+      </div>
+    </div>
+  </div>
 
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  <script>
+    const STORAGE_KEY = 'LEKHA_V5_STATE_v1';
+    const CFG_KEY = 'LEKHA_V5_CONFIG_v1';
 
-/* ===== ยึดการตั้งค่าตามเครื่อง (localStorage) ===== */
-const LS_CFG='sec_v5_cfg';
-const LS_PREF='sec_v5_pref';
-let cfg={};
-let pref={tab:'overview',showThb:true,geminiKey:'',geminiModel:'gemini-3.5-flash-lite'};
-try{cfg=JSON.parse(localStorage.getItem(LS_CFG)||'{}')}catch(e){}
-try{pref={...pref,...JSON.parse(localStorage.getItem(LS_PREF)||'{}')}}catch(e){}
-if(pref.geminiModel==='gemini-2.5-flash')pref.geminiModel='gemini-3.5-flash-lite';
-
-let data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}}};
-let tab=(cfg.url&&cfg.key)?(pref.tab||'overview'):'settings';
-let serverToday=ymd(new Date());
-let slip=null;
-let monthSel=serverToday.slice(0,7);
-let moneyType='expense';
-let stockSide='buy';
-let usdType='exchange';
-let debtDir='owe_me';
-let settings={};
-let aiLastReply='';
-let aiBusy=false;
-
-function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(pref))}
-function ymd(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
-function dnum(s){const a=String(s||'').slice(0,10).split('-');if(a.length<3)return 0;return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5}
-function diff(a,b){return Math.round(dnum(a)-dnum(b))}
-function fmt(s){if(!s||!/^\d{4}-\d{2}-\d{2}/.test(s))return s||'-';const a=s.slice(0,10).split('-');return (+a[2])+' '+MONTHS[+a[1]-1]}
-function rel(l){return l<0?`เลยกำหนด ${-l} วัน`:l===0?'วันนี้':l===1?'พรุ่งนี้':`อีก ${l} วัน`}
-function baht(n){const num=Number(n||0);const s=Math.abs(num).toFixed(2).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (num<0?'-฿':'฿')+(s[1]==='00'?s[0]:s.join('.'))}
-function usd(n){const num=Number(n||0);const abs=Math.abs(num).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');return (num<0?'-':'')+'$'+abs}
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2600)}
-function toggleFx(){pref.showThb=!pref.showThb;savePref();$('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';render()}
-
-/* ===== API ===== */
-async function api(action,payload={}){
-  if(!cfg.url||!cfg.key)throw new Error('ยังไม่ได้ตั้งค่า URL/รหัสผ่านของเครื่องนี้');
-  const res=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,action,...payload})});
-  const j=await res.json();
-  if(!j.ok&&action!=='testLine')throw new Error(j.error||'เกิดข้อผิดพลาด');
-  return j;
-}
-async function reload(showMsg=false){
-  if(!cfg.url||!cfg.key){updateConnBadge(false);render();return}
-  try{
-    const j=await api('list');
-    data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}},...j};
-    serverToday=j.today||serverToday;
-    updateConnBadge(true);
-    render();
-    if(showMsg)toast('ซิงค์ข้อมูลเรียบร้อย');
-  }catch(e){
-    updateConnBadge(false);
-    toast(e.message);
-  }
-}
-function updateConnBadge(ok){
-  const el=$('#side-status');
-  if(!el)return;
-  if(!cfg.url||!cfg.key){
-    el.innerHTML='<strong>เครื่องนี้ยังไม่เชื่อมต่อ</strong><span>ไปที่เมนูตั้งค่าเพื่อกรอก URL & API Key</span>';
-  }else if(ok){
-    el.innerHTML=`<strong>เชื่อมต่อสำเร็จ (เครื่องนี้)</strong><span class="num">เรท USD/THB: ฿${Number(data.market?.usdThb||34).toFixed(2)}</span>`;
-  }else{
-    el.innerHTML='<strong>การเชื่อมต่อขัดข้อง</strong><span>ตรวจสอบ URL หรือรหัสผ่านในตั้งค่า</span>';
-  }
-}
-
-/* ===== คำนวณพอร์ตหุ้นอเมริกา + ปันผล + กระเป๋าเงินทุกสกุล ===== */
-function computeWealth(){
-  const lots=[...(data.stocks||[])].sort((a,b)=>(a.tradeDate||'').localeCompare(b.tradeDate||'')||a.id.localeCompare(b.id));
-  const fx=Number(data.market?.usdThb||34)||34;
-  const prices=data.market?.prices||{};
-  const posMap={};
-  let realizedUsd=0;
-
-  lots.forEach(lot=>{
-    const sym=String(lot.ticker||'').toUpperCase();
-    const sh=Number(lot.shares)||0;
-    const px=Number(lot.priceUsd)||0;
-    const fee=Number(lot.feeUsd)||0;
-    if(!sym||sh<=0)return;
-    if(!posMap[sym])posMap[sym]={ticker:sym,shares:0,costUsd:0,divGrossUsd:0,divNetUsd:0,lots:[]};
-    const p=posMap[sym];
-    if(lot.side==='sell'){
-      const avgCost=p.shares>0?(p.costUsd/p.shares):px;
-      const sellQty=Math.min(sh,p.shares);
-      realizedUsd+=(px-avgCost)*sellQty-fee;
-      p.shares=Math.max(0,p.shares-sh);
-      p.costUsd=Math.max(0,p.costUsd-avgCost*sellQty);
-    }else{
-      p.shares+=sh;
-      p.costUsd+=(sh*px)+fee;
+    function todayLocal() {
+      const d = new Date();
+      const tzOff = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tzOff).toISOString().slice(0, 10);
     }
-    p.lots.push(lot);
-  });
 
-  // รวมปันผลรายตัว
-  const divByTicker={};
-  let totalDivGrossUsd=0;
-  let totalDivNetUsd=0;
-  (data.dividends||[]).forEach(d=>{
-    const sym=String(d.ticker||'').toUpperCase();
-    const g=Number(d.grossUsd)||0;
-    const n=Number(d.netUsd)||0;
-    totalDivGrossUsd+=g;
-    totalDivNetUsd+=n;
-    if(!divByTicker[sym])divByTicker[sym]={grossUsd:0,netUsd:0,count:0};
-    divByTicker[sym].grossUsd+=g;
-    divByTicker[sym].netUsd+=n;
-    divByTicker[sym].count+=1;
-    if(posMap[sym]){
-      posMap[sym].divGrossUsd+=g;
-      posMap[sym].divNetUsd+=n;
+    function addDaysStr(ymd, n) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + n));
+      return dt.toISOString().slice(0, 10);
     }
-  });
 
-  const holdings=Object.values(posMap).filter(p=>p.shares>1e-9).map(p=>{
-    const curPrice=Number(prices[p.ticker])||(p.costUsd/p.shares);
-    const marketUsd=p.shares*curPrice;
-    const avgUsd=p.costUsd/p.shares;
-    const pnlUsd=marketUsd-p.costUsd;
-    const pnlPct=p.costUsd>0?(pnlUsd/p.costUsd)*100:0;
-    const totalReturnUsd=pnlUsd+p.divNetUsd;
-    return {...p,curPrice,avgUsd,marketUsd,pnlUsd,pnlPct,totalReturnUsd,marketThb:marketUsd*fx,costThb:p.costUsd*fx,pnlThb:pnlUsd*fx};
-  }).sort((a,b)=>b.marketUsd-a.marketUsd);
+    function dayDiffStr(a, b) {
+      const [y1, m1, d1] = String(a).slice(0, 10).split('-').map(Number);
+      const [y2, m2, d2] = String(b).slice(0, 10).split('-').map(Number);
+      return Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / 86400000);
+    }
 
-  const totalCostUsd=holdings.reduce((s,h)=>s+h.costUsd,0);
-  const totalMarketUsd=holdings.reduce((s,h)=>s+h.marketUsd,0);
-  const totalPnlUsd=totalMarketUsd-totalCostUsd;
-  const totalPnlPct=totalCostUsd>0?(totalPnlUsd/totalCostUsd)*100:0;
+    function fmtThDate(ymd) {
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}/.test(ymd)) return ymd || '-';
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const [, m, d] = ymd.slice(0, 10).split('-').map(Number);
+      return `${d} ${months[m - 1]}`;
+    }
 
-  // เงินไทยสุทธิทั้งหมด (ไม่รวมเงินดอลลาร์ต่างประเทศ)
-  let thaiInc=0,thaiExp=0;
-  (data.money||[]).forEach(r=>{
-    const a=parseFloat(r.amount)||0;
-    if(r.type==='income')thaiInc+=a;else thaiExp+=a;
-  });
-  const thaiCashThb=thaiInc-thaiExp;
+    function fmtBaht(n) {
+      const num = Number(n || 0);
+      const sign = num < 0 ? '-' : '';
+      return sign + '฿' + Math.abs(num).toLocaleString('th-TH', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+    }
 
-  // เงินดอลลาร์ต่างประเทศ (USD Wallet)
-  const usdBalance= (data.usdWallet||[]).reduce((s,u)=>{
-    const a=Number(u.amountUsd)||0;
-    return u.type==='withdraw'?s-a:s+a;
-  },0);
-  const usdBalanceThb=usdBalance*fx;
-  const stockMarketThb=totalMarketUsd*fx;
+    function fmtUsd(n) {
+      const num = Number(n || 0);
+      const sign = num < 0 ? '-' : '';
+      return sign + '$' + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
 
-  // รวมสินทรัพย์ทุกก้อน (เงินไทย + เงินดอลต่างประเทศแปลงเป็นบาท + มูลค่าหุ้นอเมริกาตามราคาตลาด)
-  const grandTotalThb=thaiCashThb+usdBalanceThb+stockMarketThb;
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-  return {
-    holdings,
-    lots:[...(data.stocks||[])].sort((a,b)=>(b.tradeDate||'').localeCompare(a.tradeDate||'')||b.id.localeCompare(a.id)),
-    dividends:[...(data.dividends||[])].sort((a,b)=>(b.payDate||'').localeCompare(a.payDate||'')||b.id.localeCompare(a.id)),
-    divByTicker,
-    fx,
-    totalCostUsd,
-    totalMarketUsd,
-    totalPnlUsd,
-    totalPnlPct,
-    totalDivGrossUsd,
-    totalDivNetUsd,
-    realizedUsd,
-    thaiCashThb,
-    usdBalance,
-    usdBalanceThb,
-    stockMarketThb,
-    grandTotalThb
-  };
-}
-function fmtStockVal(u,t){
-  return pref.showThb?`<span class="num">${usd(u)}</span> <span class="meta num">(${baht(t)})</span>`:`<span class="num">${usd(u)}</span>`;
-}
-function pnlStr(n){return (n>=0?'+':'')+usd(n)}
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warn: 'bg-amber-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg transition ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
 
-/* ===== ผู้ช่วย AI Gemini บนหน้าเว็บ ===== */
-async function runGeminiPrompt(customPrompt, extraContext=''){
-  const inputEl=$('#ai-prompt');
-  const promptText=String(customPrompt ?? (inputEl ? inputEl.value : '')).trim();
-  if(!promptText)return toast('พิมพ์คำถามให้ Gemini ก่อนครับ');
-  if(aiBusy)return;
-  aiBusy=true;
-  render();
-  try{
-    const res=await api('askGemini',{
-      prompt:promptText,
-      context:extraContext,
-      geminiKey:pref.geminiKey||'',
-      geminiModel:pref.geminiModel||'gemini-3.5-flash-lite'
-    });
-    aiLastReply=res.reply||'';
-    toast('Gemini ตอบกลับแล้ว');
-  }catch(e){
-    aiLastReply='❌ '+e.message;
-    toast(e.message);
-  }finally{
-    aiBusy=false;
-    render();
-  }
-}
+    function createDemoState() {
+      const t = todayLocal();
+      const ym = t.slice(0, 7);
+      return {
+        today: t,
+        tasks: [
+          { id: 'T1', title: 'ส่งสรุปงบรายเดือนให้ฝ่ายบัญชี', dueDate: addDaysStr(t, 1), note: 'ตรวจใบเสร็จให้ครบ', status: 'open' },
+          { id: 'T2', title: 'ทบทวนสไลด์นำเสนอโปรเจกต์', dueDate: addDaysStr(t, 4), note: '', status: 'open' },
+          { id: 'T3', title: 'อัปเดตคลังลิงก์เอกสารสำคัญ', dueDate: addDaysStr(t, -1), note: 'เลยกำหนด 1 วัน', status: 'open' },
+          { id: 'T4', title: 'จองคิวตรวจสุขภาพประจำปี', dueDate: addDaysStr(t, -5), note: 'เสร็จเรียบร้อย', status: 'done' }
+        ],
+        swaps: [
+          { id: 'S1', withWhom: 'พี่เมย์', direction: 'i_owe', shiftDate: addDaysStr(t, -3), returnDate: addDaysStr(t, 2), note: 'เวรบ่าย', status: 'open', myDone: '0', theirDone: '1' },
+          { id: 'S2', withWhom: 'อาร์ม', direction: 'they_owe', shiftDate: addDaysStr(t, 1), returnDate: addDaysStr(t, 6), note: 'เวรเช้า', status: 'open', myDone: '1', theirDone: '0' }
+        ],
+        events: [
+          { id: 'E1', date: addDaysStr(t, 2), title: 'ประชุมทีมวางแผนไตรมาสใหม่', place: 'ห้องประชุมชั้น 3', outfit: 'สมาร์ทแคชชวล', note: 'นำโน้ตบุ๊กไปด้วย' },
+          { id: 'E2', date: addDaysStr(t, 9), title: 'วันเกิดเพื่อนสนิท', place: 'ร้านอาหารริมน้ำ', outfit: 'โทนสีฟ้า', note: '' }
+        ],
+        money: [
+          { id: 'M1', date: `${ym}-01`, type: 'income', category: 'เงินเดือน', title: 'เงินเดือนประจำเดือน', amount: '32000', note: '', slipUrl: '' },
+          { id: 'M2', date: t, type: 'expense', category: 'อาหาร', title: 'มื้อกลางวัน & กาแฟ', amount: '185', note: '', slipUrl: '' },
+          { id: 'M3', date: addDaysStr(t, -2), type: 'expense', category: 'เดินทาง', title: 'เติมน้ำมัน / ค่าเดินทาง', amount: '1250', note: '', slipUrl: '' }
+        ],
+        stocks: [
+          { id: 'K1', ticker: 'AAPL', side: 'buy', shares: '5', priceUsd: '215', feeUsd: '0', tradeDate: addDaysStr(t, -30), note: 'ไม้แรก' },
+          { id: 'K2', ticker: 'SCHD', side: 'buy', shares: '10', priceUsd: '78.5', feeUsd: '0', tradeDate: addDaysStr(t, -60), note: 'เก็บปันผล' }
+        ],
+        dividends: [
+          { id: 'V1', ticker: 'SCHD', payDate: addDaysStr(t, -12), grossUsd: '7.40', taxWithheld: '1', taxRate: '15', netUsd: '6.29', source: 'auto', note: 'ปันผลไตรมาส' }
+        ],
+        usdWallet: [
+          { id: 'U1', date: addDaysStr(t, -35), type: 'exchange', amountUsd: '1500', thbAmount: '51450', fxRate: '34.30', linkedMoneyId: '', note: 'แลกเตรียมลงทุนหุ้น US' }
+        ],
+        debts: [
+          {
+            id: 'D1',
+            direction: 'owe_me',
+            person: 'บีม',
+            amount: '650',
+            paidAmount: '0',
+            dueDate: addDaysStr(t, 3),
+            status: 'open',
+            note: 'ค่าข้าวกลางวัน + ค่าตั๋ว',
+            qrUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=PromptPay-Beam-650THB',
+            qrId: 'demo-qr-1'
+          },
+          {
+            id: 'D2',
+            direction: 'i_owe',
+            person: 'กิ๊ฟ',
+            amount: '420',
+            paidAmount: '0',
+            dueDate: addDaysStr(t, 5),
+            status: 'open',
+            note: 'ค่าของขวัญรวมกลุ่ม',
+            qrUrl: '',
+            qrId: ''
+          }
+        ],
+        links: [
+          { id: 'L1', title: 'Google Sheet ฐานข้อมูลเลขา', url: 'https://sheets.google.com', category: 'ระบบ', note: 'ชีตหลัก v5' },
+          { id: 'L2', title: 'Gemini AI Studio', url: 'https://aistudio.google.com', category: 'AI', note: 'จัดการ API Key' }
+        ],
+        health: [
+          { id: 'H1', date: t, sleepHours: '7.5', mood: 'สดชื่น', symptom: 'ปกติ', medication: 'วิตามินรวม', note: 'นอนหลับต่อเนื่อง' },
+          { id: 'H2', date: addDaysStr(t, -1), sleepHours: '6.5', mood: 'ปกติ', symptom: 'ล้าเล็กน้อย', medication: '', note: '' }
+        ],
+        market: {
+          usdThb: 34.25,
+          prices: {
+            AAPL: 228.4,
+            SCHD: 82.1
+          }
+        }
+      };
+    }
 
-function viewGemini(){
-  const w=computeWealth();
-  const stockSummary=w.holdings.length
-    ? w.holdings.map(h=>`${h.ticker}: ${h.shares} หุ้น, ทุนเฉลี่ย ${usd(h.avgUsd)}, ราคาปัจจุบัน ${usd(h.curPrice)}, มูลค่า ${usd(h.marketUsd)}, กำไรราคา ${pnlStr(h.pnlUsd)}, ปันผลสุทธิ ${usd(h.divNetUsd)}`).join(' ; ')
-    : 'ยังไม่มีหุ้นถือครอง';
+    let config = {
+      webAppUrl: '',
+      apiKey: '',
+      hour: 8,
+      geminiKey: '',
+      geminiModel: 'gemini-3.5-flash-lite',
+      demoMode: true
+    };
 
-  return `
-    <div class="ai-box">
-      <div class="card-title">
-        <span>✦ ผู้ช่วย AI Gemini (วิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล หนี้สิน และสุขภาพ)</span>
-        <span class="tag">${esc(pref.geminiModel||'gemini-3.5-flash-lite')}</span>
-      </div>
-      <div class="hint">แชตใน LINE ก็คุยกับ Gemini และพิมพ์คำสั่งจดหนี้ / คลังลิงก์ / สุขภาพ / ปันผล ได้เช่นกัน</div>
+    let state = createDemoState();
+    let showAllTasks = false;
+    let pendingDebtQrDataUrl = '';
+    let pendingDebtQrMime = 'image/png';
+    let pendingSlipDataUrl = '';
+    let pendingSlipMime = 'image/jpeg';
 
-      <div class="ai-chips">
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปภาพรวมสินทรัพย์ทั้งหมด (เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และหนี้สินคงค้าง) ให้หน่อย')">สรุปสินทรัพย์ & หนี้สิน</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยวิเคราะห์พอร์ตหุ้นอเมริกาและยอดปันผลของแต่ละตัวให้หน่อย', ${JSON.stringify('พอร์ตหุ้น: '+stockSummary)})">วิเคราะห์หุ้น & ปันผล</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปแนวโน้มการนอนและสุขภาพช่วงล่าสุด พร้อมคำแนะนำสั้นๆ')">สรุปสุขภาพและการนอน</button>
-      </div>
+    function loadConfigAndState() {
+      try {
+        const savedCfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+        config = Object.assign(config, savedCfg);
+        if (!config.geminiModel || config.geminiModel === 'gemini-2.5-flash') {
+          config.geminiModel = 'gemini-3.5-flash-lite';
+        }
+        if (!config.webAppUrl) config.demoMode = true;
+      } catch (e) {}
 
-      <label>พิมพ์คำถามถึง Gemini</label>
-      <textarea id="ai-prompt" placeholder="เช่น ใครยังติดเงินเราอยู่บ้าง หรือ หุ้นตัวไหนได้ปันผลรวมเยอะสุด?"></textarea>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="runGeminiPrompt()" ${aiBusy?'disabled':''}>${aiBusy?'⏳ กำลังคิด...':'✦ ส่งคำถามให้ Gemini'}</button>
-        ${aiLastReply?`<button class="btn ghost" style="margin-top:12px" onclick="aiLastReply='';render()">ล้างคำตอบ</button>`:''}
-      </div>
+      try {
+        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (savedState && savedState.tasks) state = savedState;
+      } catch (e) {}
+    }
 
-      ${aiLastReply?`<div class="ai-reply">${esc(aiLastReply)}</div>`:''}
-    </div>
-  `;
-}
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
 
-/* ===== ภาพรวม (Bento Overview + การ์ดรวมทุกเงิน) ===== */
-function viewOverview(){
-  const w=computeWealth();
-  const openTasks=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const openDebts=data.debts.filter(d=>d.status!=='done');
-  const debtRecv=openDebts.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const debtPay=openDebts.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const lastHealth=[...data.health].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    function saveConfigToStorage() {
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify(config));
+      } catch (e) {}
+    }
 
-  return `
-    <div class="bento-4">
-      <div class="kpi hero">
-        <span class="k-lbl">รวมทุกเงินทั้งหมด (สุทธิ)</span>
-        <span class="k-val num">${baht(w.grandTotalThb)}</span>
-        <span class="k-sub num">เงินไทย + เงินดอล + หุ้น US (เรท ฿${w.fx.toFixed(2)})</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือ (ไม่รวมดอล)</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">หักยอดอัตโนมัติเมื่อแลกไป USD</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub num">≈ ${baht(w.usdBalanceThb)} (ไม่รวมในเงินไทย)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">พอร์ตหุ้น US (มูลค่าตลาด)</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)} · ปันผลสุทธิ ${usd(w.totalDivNetUsd)}</span>
-      </div>
-    </div>
+    async function apiCall(action, payload = {}) {
+      if (config.demoMode || !config.webAppUrl) {
+        throw new Error('DEMO_MODE');
+      }
+      const body = Object.assign({ action: action, key: config.apiKey }, payload);
+      const res = await fetch(config.webAppUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+      return json;
+    }
 
-    <div class="bento-3">
-      <div class="kpi">
-        <span class="k-lbl">หนี้สิน / เงินยืมคงค้าง</span>
-        <span class="k-val num inc">รอรับ ${baht(debtRecv)}</span>
-        <span class="k-sub num exp">ต้องจ่ายคืน ${baht(debtPay)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">งานค้าง & คลังลิงก์</span>
-        <span class="k-val num">${openTasks.length} งาน</span>
-        <span class="k-sub">คลังลิงก์บันทึกไว้ ${data.links.length} รายการ</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">สุขภาพล่าสุด</span>
-        <span class="k-val num">${lastHealth?(lastHealth.sleepHours||'-')+' ชม.':'ยังไม่บันทึก'}</span>
-        <span class="k-sub">${lastHealth?fmt(lastHealth.date)+' · '+(lastHealth.symptom||'ปกติ'):'บันทึกการนอน/อาการได้ในเมนูสุขภาพ'}</span>
-      </div>
-    </div>
+    function updateHeaderModeBadge() {
+      const badge = document.getElementById('modeBadge');
+      const sub = document.getElementById('statusSubtext');
+      const banner = document.getElementById('demoBanner');
+      const aiModelLbl = document.getElementById('aiModelLabel');
+      if (aiModelLbl) aiModelLbl.textContent = config.geminiModel || 'gemini-3.5-flash-lite';
 
-    <div class="card">
-      <div class="card-title">
-        <span>พอร์ตหุ้นอเมริกา & ปันผลรายตัว</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ เช็กปันผลใหม่</button>
-          <button class="btn ghost sm" onclick="refreshStockPrices()">↻ อัปเดตราคา</button>
-          <button class="btn ghost sm" onclick="go('stock')">จัดการหุ้น & ปันผล →</button>
-        </div>
-      </div>
-      ${w.holdings.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Ticker</th><th>หุ้น</th><th>ทุนเฉลี่ย</th><th>ราคาปัจจุบัน</th><th>มูลค่าตลาด</th><th>กำไรราคา</th><th>ปันผลสุทธิสะสม</th></tr></thead>
-            <tbody>
-              ${w.holdings.map(h=>`<tr>
-                <td><strong>${esc(h.ticker)}</strong></td>
-                <td class="num">${h.shares}</td>
-                <td class="num">${usd(h.avgUsd)}</td>
-                <td class="num">${usd(h.curPrice)}</td>
-                <td>${fmtStockVal(h.marketUsd,h.marketThb)}</td>
-                <td class="num ${h.pnlUsd>=0?'inc':'exp'}">${pnlStr(h.pnlUsd)} (${h.pnlPct>=0?'+':''}${h.pnlPct.toFixed(1)}%)</td>
-                <td class="num inc">${usd(h.divNetUsd)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีหุ้นอเมริกาที่ถือครอง กดไปที่เมนู "หุ้น & ปันผล US" เพื่อบันทึกรายไม้ซื้อได้เลยครับ</div>'}
-    </div>
-  `;
-}
+      if (!config.demoMode && config.webAppUrl) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 shrink-0';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>เชื่อมต่อแล้ว (Live)';
+        sub.textContent = `Google Apps Script · โมเดล ${config.geminiModel || 'gemini-3.5-flash-lite'}`;
+        banner.classList.add('hidden');
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 shrink-0';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>โหมดทดลอง (Demo)';
+        sub.textContent = 'ทดลองใช้งานด้วยข้อมูลตัวอย่าง — กดตั้งค่าเพื่อเชื่อมต่อ Google Sheets';
+        banner.classList.remove('hidden');
+      }
+    }
 
-/* ===== หุ้นอเมริกา + ระบบปันผล (กรอกในอดีต + ดึงอัตโนมัติ + ติ๊กหักภาษี 15%) ===== */
-function viewStock(){
-  const w=computeWealth();
-  return `
-    <div class="bento-4">
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าพอร์ตปัจจุบัน</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num">${baht(w.stockMarketThb)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">กำไร/ขาดทุนจากราคา</span>
-        <span class="k-val num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${w.totalPnlPct>=0?'+':''}${w.totalPnlPct.toFixed(2)}%</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสะสม (ก่อนหักภาษี)</span>
-        <span class="k-val num">${usd(w.totalDivGrossUsd)}</span>
-        <span class="k-sub num">รวม ${w.dividends.length} งวด</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสุทธิหลังหักภาษี</span>
-        <span class="k-val num inc">${usd(w.totalDivNetUsd)}</span>
-        <span class="k-sub num">≈ ${baht(w.totalDivNetUsd*w.fx)}</span>
-      </div>
-    </div>
+    async function refreshAll() {
+      updateHeaderModeBadge();
+      if (config.demoMode || !config.webAppUrl) {
+        renderAll();
+        return;
+      }
+      try {
+        const res = await apiCall('list');
+        state = {
+          today: res.today || todayLocal(),
+          tasks: res.tasks || [],
+          swaps: res.swaps || [],
+          events: res.events || [],
+          money: res.money || [],
+          stocks: res.stocks || [],
+          dividends: res.dividends || [],
+          usdWallet: res.usdWallet || [],
+          debts: res.debts || [],
+          links: res.links || [],
+          health: res.health || [],
+          market: res.market || { usdThb: 34, prices: {} }
+        };
+        saveLocalState();
+        renderAll();
+        showToast('อัปเดตข้อมูลจาก Google Sheets แล้ว', 'success');
+      } catch (err) {
+        showToast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+        renderAll();
+      }
+    }
 
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายไม้ซื้อ / ขายหุ้น US</span></div>
-        <div class="seg">
-          <label class="${stockSide==='buy'?'on':''}"><input type="radio" name="k-side" value="buy" ${stockSide==='buy'?'checked':''} onchange="setStockSide('buy')">🟢 ซื้อ (Buy Lot)</label>
-          <label class="${stockSide==='sell'?'on':''}"><input type="radio" name="k-side" value="sell" ${stockSide==='sell'?'checked':''} onchange="setStockSide('sell')">🔴 ขาย (Sell Lot)</label>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="k-ticker" placeholder="เช่น AAPL, NVDA, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่ทำรายการ</label><input type="date" id="k-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>จำนวนหุ้น</label><input type="number" step="any" min="0" id="k-shares" placeholder="เช่น 5 หรือ 0.5"></div>
-          <div><label>ราคาต่อหุ้น (USD)</label><input type="number" step="0.01" min="0" id="k-price" placeholder="เช่น 195.50"></div>
-        </div>
-        <div class="row">
-          <div><label>ค่าธรรมเนียม (USD)</label><input type="number" step="0.01" min="0" id="k-fee" placeholder="0.00"></div>
-          <div><label>หมายเหตุไม้</label><input id="k-note" placeholder="เช่น ไม้แรก"></div>
-        </div>
-        <button class="btn" onclick="addStockLot()">บันทึกรายไม้</button>
-      </div>
+    function renderAll() {
+      const today = state.today || todayLocal();
+      document.getElementById('todayLabel').textContent = 'วันนี้: ' + fmtThDate(today);
 
-      <div class="card">
-        <div class="card-title">
-          <span>บันทึกปันผลในอดีต (กรอกยอดเต็มก่อนหักภาษี)</span>
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ ตรวจปันผลอัตโนมัติ</button>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="v-ticker" placeholder="เช่น AAPL, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่จ่ายปันผล</label><input type="date" id="v-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>ยอดปันผลเต็มก่อนหักภาษี (USD)</label><input type="number" step="0.0001" min="0" id="v-gross" placeholder="เช่น 12.50"></div>
-          <div><label>อัตราภาษี ณ ที่จ่าย (%)</label><input type="number" step="0.1" min="0" max="100" id="v-rate" value="15"></div>
-        </div>
-        <div style="margin-top:10px">
-          <label class="chk"><input type="checkbox" id="v-tax" checked> หักภาษี ณ ที่จ่ายแล้ว (ระบบคำนวณยอดสุทธิให้ทันที และติ๊กแก้ย้อนหลังได้)</label>
-        </div>
-        <label>หมายเหตุ</label><input id="v-note" placeholder="เช่น ปันผลงวด Q3">
-        <button class="btn" onclick="addDividend()">บันทึกปันผล</button>
-      </div>
-    </div>
+      // Default date inputs
+      ['taskDue', 'evDate', 'mDate', 'stDate', 'dvDate', 'uDate', 'dDue', 'hDate'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+      });
 
-    <div class="card">
-      <div class="card-title">
-        <span>ประวัติปันผลหุ้นอเมริกา (${w.dividends.length} รายการ)</span>
-        <span class="hint">กดติ๊กช่อง "หักภาษีแล้ว" ในตารางเพื่อสลับสถานะได้ทันที</span>
-      </div>
-      ${w.dividends.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>Ticker</th><th>ยอดเต็ม (ก่อนหัก)</th><th>หักภาษี ณ ที่จ่าย</th><th>ยอดสุทธิ (Net)</th><th>ที่มา</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.dividends.map(d=>{
-                const isTax=d.taxWithheld==='1';
-                return `<tr>
-                  <td><span class="tag">${esc(d.id)}</span></td>
-                  <td class="num">${fmt(d.payDate)}</td>
-                  <td><strong>${esc(d.ticker)}</strong></td>
-                  <td class="num">${usd(d.grossUsd)}</td>
-                  <td>
-                    <label class="chk" style="padding:4px 9px;font-size:.78rem">
-                      <input type="checkbox" ${isTax?'checked':''} onchange="toggleDividendTax('${d.id}',this.checked)">
-                      ${isTax?`หักแล้ว (${esc(d.taxRate||15)}%)`:'ยังไม่หัก'}
-                    </label>
-                  </td>
-                  <td class="num inc"><strong>${usd(d.netUsd)}</strong></td>
-                  <td><span class="tag ${d.source==='auto'?'ok':''}">${d.source==='auto'?'อัตโนมัติ':'กรอกเอง'}</span></td>
-                  <td>${esc(d.note||'-')}</td>
-                  <td><button class="btn ghost danger" onclick="del('dividend','${d.id}')">ลบ</button></td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีรายการปันผล กรอกปันผลในอดีตด้านบนหรือกด "ตรวจปันผลอัตโนมัติ" ได้เลยครับ</div>'}
-    </div>
+      const openTasks = (state.tasks || []).filter((t) => t.status !== 'done');
+      const openSwaps = (state.swaps || []).filter((s) => s.status !== 'done');
 
-    <div class="card">
-      <div class="card-title"><span>ประวัติรายไม้ซื้อ / ขายทั้งหมด (${w.lots.length} ไม้)</span></div>
-      ${w.lots.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>ฝั่ง</th><th>Ticker</th><th>จำนวน</th><th>ราคา/หุ้น</th><th>ค่าธรรมเนียม</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.lots.map(l=>`<tr>
-                <td><span class="tag">${esc(l.id)}</span></td>
-                <td class="num">${fmt(l.tradeDate)}</td>
-                <td><span class="tag ${l.side==='sell'?'sell':'buy'}">${l.side==='sell'?'ขาย':'ซื้อ'}</span></td>
-                <td><strong>${esc(l.ticker)}</strong></td>
-                <td class="num">${l.shares}</td>
-                <td class="num">${usd(l.priceUsd)}</td>
-                <td class="num">${Number(l.feeUsd||0)>0?usd(l.feeUsd):'-'}</td>
-                <td>${esc(l.note||'-')}</td>
-                <td><button class="btn ghost danger" onclick="del('stock','${l.id}')">ลบ</button></td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีประวัติรายไม้</div>'}
-    </div>
-  `;
-}
-function setStockSide(s){stockSide=s;render()}
-async function addStockLot(){
-  const ticker=$('#k-ticker').value.trim().toUpperCase();
-  const shares=parseFloat($('#k-shares').value);
-  const priceUsd=parseFloat($('#k-price').value);
-  const feeUsd=parseFloat($('#k-fee').value)||0;
-  const tradeDate=$('#k-date').value||serverToday;
-  const note=$('#k-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้น (Ticker) ก่อนครับ');
-  if(!(shares>0))return toast('กรอกจำนวนหุ้นให้มากกว่า 0 ครับ');
-  if(!(priceUsd>0))return toast('กรอกราคาต่อหุ้น (USD) ให้มากกว่า 0 ครับ');
-  await save('stock',{ticker,side:stockSide,shares:String(shares),priceUsd:String(priceUsd),feeUsd:String(feeUsd),tradeDate,note});
-}
-async function addDividend(){
-  const ticker=$('#v-ticker').value.trim().toUpperCase();
-  const payDate=$('#v-date').value||serverToday;
-  const grossUsd=parseFloat($('#v-gross').value);
-  const taxRate=parseFloat($('#v-rate').value)||15;
-  const taxWithheld=$('#v-tax').checked?'1':'0';
-  const note=$('#v-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้นก่อนครับ');
-  if(!(grossUsd>0))return toast('กรอกยอดปันผลก่อนหักภาษีให้มากกว่า 0 ครับ');
-  await save('dividend',{ticker,payDate,grossUsd:String(grossUsd),taxRate:String(taxRate),taxWithheld,source:'manual',note});
-}
-async function toggleDividendTax(id,checked){
-  try{
-    await api('update',{type:'dividend',id,data:{taxWithheld:checked?'1':'0'}});
-    toast(checked?'ติ๊กหักภาษี ณ ที่จ่ายแล้ว':'เปลี่ยนเป็นยังไม่หักภาษีแล้ว');
-    await reload();
-  }catch(e){toast(e.message)}
-}
-async function checkDividendsNow(){
-  try{
-    toast('กำลังตรวจสอบวันจ่ายปันผลหุ้นอเมริกา…');
-    const j=await api('checkDividends');
-    await reload();
-    toast(j.added>0?`บันทึกปันผลใหม่ ${j.added} รายการแล้ว`:'ตรวจสอบแล้ว ยังไม่มีปันผลรอบใหม่');
-  }catch(e){toast(e.message)}
-}
-async function refreshStockPrices(){
-  try{
-    toast('กำลังดึงราคาจาก Google Finance…');
-    const j=await api('refreshMarket');
-    data.market=j.market||data.market;
-    updateConnBadge(true);
-    render();
-    toast('อัปเดตราคาหุ้นและเรท USD/THB แล้ว');
-  }catch(e){toast(e.message)}
-}
+      const ym = today.slice(0, 7);
+      let inc = 0, exp = 0;
+      (state.money || []).forEach((m) => {
+        if (String(m.date || '').startsWith(ym)) {
+          const amt = Number(m.amount) || 0;
+          if (m.type === 'income') inc += amt;
+          else exp += amt;
+        }
+      });
+      const moneyNet = inc - exp;
 
-/* ===== เงินดอลลาร์ต่างประเทศ (USD Wallet + ตัดยอดบัญชีไทยอัตโนมัติเวลาแลกเงิน) ===== */
-function viewUsd(){
-  const w=computeWealth();
-  const logs=[...(data.usdWallet||[])].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const typeLabel={exchange:'แลกเงินจากไทยไปดอล',deposit:'รับเข้า USD',withdraw:'ใช้จ่าย / ถอน USD'};
-  return `
-    <div class="bento-3">
-      <div class="kpi hero">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศคงเหลือ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub">แยกจากเงินไทยชัดเจน</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าเทียบเท่าเงินบาท (เรทปัจจุบัน)</span>
-        <span class="k-val num">${baht(w.usdBalanceThb)}</span>
-        <span class="k-sub num">เรท ฿${w.fx.toFixed(2)} / USD (นำไปรวมในการ์ดรวมทุกเงิน)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือปัจจุบัน</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">เมื่อแลกเงินไปดอล ระบบจะตัดยอดบัญชีไทยให้อัตโนมัติ</span>
-      </div>
-    </div>
+      let usdBal = 0;
+      (state.usdWallet || []).forEach((u) => {
+        const amt = Number(u.amountUsd) || 0;
+        usdBal += u.type === 'withdraw' ? -amt : amt;
+      });
 
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายการเงินดอลลาร์ (USD)</span></div>
-        <div class="seg">
-          <label class="${usdType==='exchange'?'on':''}"><input type="radio" name="u-type" value="exchange" ${usdType==='exchange'?'checked':''} onchange="setUsdType('exchange')">💱 แลกเงินจากไทยไปดอล</label>
-          <label class="${usdType==='deposit'?'on':''}"><input type="radio" name="u-type" value="deposit" ${usdType==='deposit'?'checked':''} onchange="setUsdType('deposit')">🟢 รับเข้า USD</label>
-          <label class="${usdType==='withdraw'?'on':''}"><input type="radio" name="u-type" value="withdraw" ${usdType==='withdraw'?'checked':''} onchange="setUsdType('withdraw')">🔴 ใช้จ่าย USD</label>
-        </div>
-        <div class="row">
-          <div><label>จำนวนเงินดอลลาร์ที่ได้รับ/ใช้ (USD)</label><input type="number" step="0.01" min="0" id="u-usd" placeholder="เช่น 100.00"></div>
-          <div><label>วันที่</label><input type="date" id="u-date" value="${serverToday}"></div>
-        </div>
-        ${usdType==='exchange'?`
-          <div class="row">
-            <div><label>ยอดเงินบาทที่ถูกตัดไป (THB)</label><input type="number" step="0.01" min="0" id="u-thb" placeholder="เช่น 3450.00"></div>
-            <div><label>เรทแลกเปลี่ยน (บาท/ดอล, กรอกอย่างใดอย่างหนึ่งได้)</label><input type="number" step="0.0001" min="0" id="u-fx" placeholder="เช่น 34.50"></div>
+      const fx = Number((state.market && state.market.usdThb) || 34) || 34;
+      const prices = (state.market && state.market.prices) || {};
+      const posMap = {};
+      (state.stocks || []).forEach((s) => {
+        const sym = String(s.ticker || '').toUpperCase();
+        if (!sym) return;
+        if (!posMap[sym]) posMap[sym] = { ticker: sym, shares: 0, costUsd: 0 };
+        const q = Number(s.shares) || 0;
+        const p = Number(s.priceUsd) || 0;
+        const fee = Number(s.feeUsd) || 0;
+        if (s.side === 'sell') {
+          const avg = posMap[sym].shares > 0 ? posMap[sym].costUsd / posMap[sym].shares : p;
+          posMap[sym].shares = Math.max(0, posMap[sym].shares - q);
+          posMap[sym].costUsd = Math.max(0, posMap[sym].costUsd - q * avg);
+        } else {
+          posMap[sym].shares += q;
+          posMap[sym].costUsd += q * p + fee;
+        }
+      });
+
+      let stocksMarketUsd = 0;
+      let stocksCostUsd = 0;
+      Object.values(posMap).forEach((pos) => {
+        if (pos.shares > 0) {
+          const curP = Number(prices[pos.ticker]) || (pos.costUsd / pos.shares);
+          stocksMarketUsd += pos.shares * curP;
+          stocksCostUsd += pos.costUsd;
+        }
+      });
+
+      let divNetUsd = 0;
+      (state.dividends || []).forEach((d) => {
+        const gross = Number(d.grossUsd) || 0;
+        const rate = Number(d.taxRate) || 15;
+        const net = d.netUsd !== undefined && d.netUsd !== '' ? Number(d.netUsd) : (d.taxWithheld === '1' ? gross * (1 - rate / 100) : gross);
+        divNetUsd += net;
+      });
+
+      let debtOweMe = 0, debtIOwe = 0;
+      (state.debts || []).forEach((d) => {
+        if (d.status === 'done') return;
+        const rem = Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+        if (d.direction === 'owe_me') debtOweMe += rem;
+        else debtIOwe += rem;
+      });
+      const debtNet = debtOweMe - debtIOwe;
+
+      // KPIs
+      document.getElementById('kpiTasks').textContent = openTasks.length;
+      document.getElementById('kpiSwaps').textContent = openSwaps.length;
+
+      const kpiMoneyEl = document.getElementById('kpiMoneyNet');
+      kpiMoneyEl.textContent = fmtBaht(moneyNet);
+      kpiMoneyEl.className = `text-xl sm:text-2xl font-bold mt-1 ${moneyNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('kpiMoneySub').textContent = `รับ ${fmtBaht(inc)} · จ่าย ${fmtBaht(exp)}`;
+
+      document.getElementById('kpiUsd').textContent = fmtUsd(usdBal);
+      document.getElementById('kpiUsdSub').textContent = `เรท 1 USD ≈ ฿${fx.toFixed(2)}`;
+
+      document.getElementById('kpiStocksVal').textContent = fmtUsd(stocksMarketUsd);
+      document.getElementById('kpiStocksSub').textContent = `ปันผลสุทธิ ${fmtUsd(divNetUsd)}`;
+
+      const kpiDebtEl = document.getElementById('kpiDebtsNet');
+      kpiDebtEl.textContent = fmtBaht(debtNet);
+      kpiDebtEl.className = `text-xl sm:text-2xl font-bold mt-1 ${debtNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('kpiDebtsSub').textContent = `รับคืน ${fmtBaht(debtOweMe)} · จ่าย ${fmtBaht(debtIOwe)}`;
+
+      renderOverview(today, openTasks, openSwaps, { inc, exp, moneyNet, usdBal, fx, stocksMarketUsd, stocksCostUsd, divNetUsd, debtOweMe, debtIOwe });
+      renderTasks(today);
+      renderSwaps(today);
+      renderEvents(today);
+      renderMoney(ym, inc, exp, moneyNet);
+      renderStocksAndDividends(posMap, prices, fx, divNetUsd);
+      renderUsdWallet(usdBal, fx);
+      renderDebts(today, debtOweMe, debtIOwe);
+      renderLinksAndHealth();
+    }
+
+    function renderOverview(today, openTasks, openSwaps, fin) {
+      const alertsBox = document.getElementById('overviewAlerts');
+      const items = [];
+
+      openTasks.forEach((t) => {
+        const diff = t.dueDate ? dayDiffStr(t.dueDate, today) : 999;
+        if (!t.dueDate || diff <= 7) {
+          items.push({
+            sortDate: t.dueDate || '9999-12-31',
+            badge: diff < 0 ? `เลยกำหนด ${Math.abs(diff)} วัน` : diff === 0 ? 'ครบกำหนดวันนี้' : `อีก ${diff} วัน`,
+            badgeClass: diff < 0 ? 'bg-rose-100 text-rose-700' : diff === 0 ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700',
+            title: `📌 ${t.id} ${t.title}`,
+            sub: t.dueDate ? `กำหนด ${fmtThDate(t.dueDate)}${t.note ? ' · ' + t.note : ''}` : (t.note || 'ไม่มีกำหนดวัน')
+          });
+        }
+      });
+
+      openSwaps.forEach((s) => {
+        const diff = s.returnDate ? dayDiffStr(s.returnDate, today) : 999;
+        if (!s.returnDate || diff <= 7) {
+          const dirText = s.direction === 'i_owe' ? `เราต้องแลกเวรคืน ${s.withWhom}` : `${s.withWhom} ต้องแลกเวรคืนเรา`;
+          items.push({
+            sortDate: s.returnDate || '9999-12-31',
+            badge: diff < 0 ? `เลยนัด ${Math.abs(diff)} วัน` : diff === 0 ? 'นัดคืนวันนี้' : diff <= 7 ? `อีก ${diff} วัน` : 'รอคืนเวร',
+            badgeClass: diff < 0 ? 'bg-rose-100 text-rose-700' : 'bg-purple-100 text-purple-700',
+            title: `🔄 ${s.id} ${dirText}`,
+            sub: `เวร ${fmtThDate(s.shiftDate)} · นัดคืน ${fmtThDate(s.returnDate)} (เรา ${s.myDone === '1' ? '☑' : '☐'} / เขา ${s.theirDone === '1' ? '☑' : '☐'})`
+          });
+        }
+      });
+
+      (state.events || []).forEach((e) => {
+        const diff = dayDiffStr(e.date, today);
+        if (diff >= 0 && diff <= 7) {
+          items.push({
+            sortDate: e.date,
+            badge: diff === 0 ? 'วันนี้' : diff === 1 ? 'พรุ่งนี้' : `อีก ${diff} วัน`,
+            badgeClass: 'bg-emerald-100 text-emerald-700',
+            title: `⭐ ${e.id} ${e.title}`,
+            sub: `${fmtThDate(e.date)}${e.place ? ' · 📍 ' + e.place : ''}${e.outfit ? ' · 👔 ' + e.outfit : ''}`
+          });
+        }
+      });
+
+      items.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+
+      if (!items.length) {
+        alertsBox.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-slate-50 rounded-xl">ไม่มีรายการเร่งด่วนใน 7 วันนี้ครับ</div>`;
+      } else {
+        alertsBox.innerHTML = items.map((it) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(it.title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(it.sub)}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 ${it.badgeClass}">${escapeHtml(it.badge)}</span>
           </div>
-          <div class="hint">ระบบจะขึ้นข้อความว่า "แลกเงินจากไทยไปดอล" และตัดยอดเงินบาทออกจากบัญชีไทยให้อัตโนมัติ</div>
-        `:''}
-        <label>หมายเหตุ (ไม่บังคับ)</label><input id="u-note" placeholder="เช่น แลกผ่านแอป Dime / InnovestX">
-        <button class="btn" onclick="addUsdLog()">บันทึกรายการ USD</button>
-      </div>
+        `).join('');
+      }
 
-      <div class="card">
-        <div class="card-title"><span>ประวัติรายการเงินดอลลาร์ (${logs.length})</span></div>
-        ${logs.length ? logs.map(u=>`
-          <div class="card item" style="background:var(--panel);margin:8px 0">
-            <div class="money-row">
+      const pnlUsd = fin.stocksMarketUsd - fin.stocksCostUsd;
+      document.getElementById('overviewFinanceSummary').innerHTML = `
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">รายรับ / รายจ่ายเดือนนี้</span>
+          <span class="font-semibold text-slate-800">${fmtBaht(fin.inc)} / ${fmtBaht(fin.exp)}</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">กระเป๋า USD (≈ บาท)</span>
+          <span class="font-semibold text-sky-700">${fmtUsd(fin.usdBal)} (≈ ${fmtBaht(fin.usdBal * fin.fx)})</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">กำไร/ขาดทุนหุ้น US (ยังไม่ขาย)</span>
+          <span class="font-semibold ${pnlUsd >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${pnlUsd >= 0 ? '+' : ''}${fmtUsd(pnlUsd)}</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">ปันผลสุทธิสะสม (หลังหัก 15%)</span>
+          <span class="font-semibold text-teal-700">${fmtUsd(fin.divNetUsd)}</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-slate-500">รอรับคืน / ต้องจ่ายคืน</span>
+          <span class="font-semibold text-slate-800">${fmtBaht(fin.debtOweMe)} / ${fmtBaht(fin.debtIOwe)}</span>
+        </div>
+      `;
+    }
+
+    function toggleTaskFilter() {
+      showAllTasks = !showAllTasks;
+      document.getElementById('taskFilterBtn').textContent = showAllTasks ? 'แสดง: ทั้งหมด' : 'แสดง: ค้างอยู่';
+      renderTasks(state.today || todayLocal());
+    }
+
+    function renderTasks(today) {
+      const box = document.getElementById('tasksList');
+      const list = (state.tasks || []).filter((t) => showAllTasks || t.status !== 'done');
+      if (!list.length) {
+        box.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">ไม่มีรายการงาน</div>`;
+        return;
+      }
+      box.innerHTML = list.map((t) => {
+        const isDone = t.status === 'done';
+        const diff = t.dueDate ? dayDiffStr(t.dueDate, today) : null;
+        return `
+          <div class="p-3 rounded-xl border ${isDone ? 'bg-slate-50/70 border-slate-200/50 opacity-75' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-sm ${isDone ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.id)} · ${escapeHtml(t.title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                ${t.dueDate ? `ครบ ${fmtThDate(t.dueDate)} (${diff < 0 ? 'เลย ' + Math.abs(diff) + ' วัน' : diff === 0 ? 'วันนี้' : 'อีก ' + diff + ' วัน'})` : 'ไม่ระบุวันครบ'}
+                ${t.note ? ` · ${escapeHtml(t.note)}` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isDone ? `<button onclick="completeTask('${t.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700">เสร็จ</button>` : `<button onclick="reopenItem('task','${t.id}')" class="px-2 py-1 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 text-slate-600">เปิดใหม่</button>`}
+              <button onclick="deleteRecord('task','${t.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      const dueDate = document.getElementById('taskDue').value;
+      const note = document.getElementById('taskNote').value.trim();
+      if (!title) return;
+      const payload = { title, dueDate, note, status: 'open' };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'task', data: payload });
+          await refreshAll();
+        } else {
+          state.tasks.unshift(Object.assign({ id: 'T' + (Date.now() % 10000) }, payload));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('taskTitle').value = '';
+        document.getElementById('taskNote').value = '';
+        showToast('เพิ่มงานเรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast('เพิ่มงานไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function completeTask(id) {
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('update', { type: 'task', id, data: { status: 'done' } });
+          await refreshAll();
+        } else {
+          const it = state.tasks.find((x) => x.id === id);
+          if (it) it.status = 'done';
+          saveLocalState();
+          renderAll();
+        }
+        showToast(`ปิดงาน ${id} แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function renderSwaps(today) {
+      const box = document.getElementById('swapsList');
+      const list = state.swaps || [];
+      if (!list.length) {
+        box.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">ไม่มีรายการแลกเวร</div>`;
+        return;
+      }
+      box.innerHTML = list.map((s) => {
+        const isDone = s.status === 'done';
+        const dirText = s.direction === 'i_owe' ? `เราต้องแลกเวรคืน ${s.withWhom}` : `${s.withWhom} ต้องแลกเวรคืนเรา`;
+        return `
+          <div class="p-3.5 rounded-xl border ${isDone ? 'bg-slate-50 border-slate-200/60 opacity-75' : 'bg-white border-slate-200'} space-y-2">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <h3>${esc(u.note||typeLabel[u.type]||u.type)} <span class="tag">${esc(u.id)}</span></h3>
-                <div class="meta">${fmt(u.date)}${Number(u.thbAmount)>0?' · ตัดบัญชีไทย '+baht(u.thbAmount):''}${Number(u.fxRate)>0?' (@฿'+Number(u.fxRate).toFixed(2)+')':''}</div>
+                <div class="font-semibold text-sm text-slate-900">${escapeHtml(s.id)} · ${escapeHtml(dirText)}</div>
+                <div class="text-xs text-slate-500">เวร ${fmtThDate(s.shiftDate)} · นัดคืน ${fmtThDate(s.returnDate)}${s.note ? ' · ' + escapeHtml(s.note) : ''}</div>
               </div>
-              <div class="money-amt num ${u.type==='withdraw'?'exp':'inc'}">${u.type==='withdraw'?'−':'+'}${usd(u.amountUsd)}</div>
+              <button onclick="deleteRecord('swap','${s.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button>
             </div>
-            <div class="acts"><button class="btn ghost danger" onclick="del('usd','${u.id}')">ลบ</button></div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="toggleSwapSide('${s.id}','myDone','${s.myDone === '1' ? '0' : '1'}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${s.myDone === '1' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                ${s.myDone === '1' ? '☑' : '☐'} เราทำเวรแทนแล้ว
+              </button>
+              <button onclick="toggleSwapSide('${s.id}','theirDone','${s.theirDone === '1' ? '0' : '1'}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${s.theirDone === '1' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                ${s.theirDone === '1' ? '☑' : '☐'} ${escapeHtml(s.withWhom)}ทำเวรแทนแล้ว
+              </button>
+              ${isDone ? `<span class="text-xs font-semibold text-emerald-600 ml-auto">ปิดเวรแล้ว</span>` : ''}
+            </div>
           </div>
-        `).join('') : '<div class="empty">ยังไม่มีประวัติเงินดอลลาร์ต่างประเทศ</div>'}
-      </div>
-    </div>
-  `;
-}
-function setUsdType(t){usdType=t;render()}
-async function addUsdLog(){
-  const amountUsd=parseFloat($('#u-usd').value);
-  if(!(amountUsd>0))return toast('กรอกจำนวนเงิน USD ก่อนครับ');
-  const payload={
-    date:$('#u-date').value||serverToday,
-    type:usdType,
-    amountUsd:String(amountUsd),
-    note:$('#u-note').value.trim()
-  };
-  if(usdType==='exchange'){
-    const thb=parseFloat($('#u-thb').value)||0;
-    const fx=parseFloat($('#u-fx').value)||0;
-    if(!(thb>0)&&!(fx>0))return toast('กรอกยอดเงินบาทที่แลกไป หรือเรทแลกเปลี่ยนด้วยครับ');
-    payload.thbAmount=thb>0?String(thb):'';
-    payload.fxRate=fx>0?String(fx):'';
-  }
-  await save('usd',payload);
-}
+        `;
+      }).join('');
+    }
 
-/* ===== หนี้สิน / เงินยืม ===== */
-function viewDebt(){
-  const open=data.debts.filter(d=>d.status!=='done');
-  const done=data.debts.filter(d=>d.status==='done');
-  const rcv=open.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const pay=open.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+    async function submitSwap(e) {
+      e.preventDefault();
+      const withWhom = document.getElementById('swapWho').value.trim();
+      const direction = document.getElementById('swapDir').value;
+      const shiftDate = document.getElementById('swapShift').value;
+      const returnDate = document.getElementById('swapReturn').value;
+      const note = document.getElementById('swapNote').value.trim();
+      if (!withWhom) return;
+      const data = { withWhom, direction, shiftDate, returnDate, note, status: 'open', myDone: '0', theirDone: '0' };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'swap', data });
+          await refreshAll();
+        } else {
+          state.swaps.unshift(Object.assign({ id: 'S' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('swapWho').value = '';
+        document.getElementById('swapNote').value = '';
+        showToast('เพิ่มรายการแลกเวรแล้ว', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
-  return `
-    <div class="bento-2">
-      <div class="kpi"><span class="k-lbl">รอรับคืนทั้งหมด (เขาติดเรา)</span><span class="k-val num inc">${baht(rcv)}</span><span class="k-sub">${open.filter(d=>d.direction==='owe_me').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">ต้องจ่ายคืนทั้งหมด (เราติดเขา)</span><span class="k-val num exp">${baht(pay)}</span><span class="k-sub">${open.filter(d=>d.direction==='i_owe').length} รายการ</span></div>
-    </div>
+    async function toggleSwapSide(id, field, val) {
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          const patch = {};
+          patch[field] = val;
+          await apiCall('update', { type: 'swap', id, data: patch });
+          await refreshAll();
+        } else {
+          const s = state.swaps.find((x) => x.id === id);
+          if (s) {
+            s[field] = val;
+            if (s.myDone === '1' && s.theirDone === '1') s.status = 'done';
+            else s.status = 'open';
+          }
+          saveLocalState();
+          renderAll();
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการหนี้สิน / เงินยืม</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${debtDir==='owe_me'?'on':''}"><input type="radio" name="d-dir" value="owe_me" ${debtDir==='owe_me'?'checked':''} onchange="debtDir='owe_me';render()">🟢 เขาติดเงินเรา (รอรับคืน)</label>
-          <label class="${debtDir==='i_owe'?'on':''}"><input type="radio" name="d-dir" value="i_owe" ${debtDir==='i_owe'?'checked':''} onchange="debtDir='i_owe';render()">🔴 เราติดเงินเขา (ต้องจ่ายคืน)</label>
-        </div>
-        <div class="row">
-          <div><label>ชื่อบุคคล</label><input id="d-person" placeholder="เช่น บีม"></div>
-          <div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="d-amt" placeholder="0.00"></div>
-        </div>
-        <div class="row">
-          <div><label>กำหนดคืน (ไม่บังคับ)</label><input type="date" id="d-due"></div>
-          <div><label>หมายเหตุ</label><input id="d-note" placeholder="เช่น ค่าอาหาร / ค่าแชร์"></div>
-        </div>
-        <button class="btn" onclick="addDebt()">บันทึกรายการ</button>
-      </div>
+    function renderEvents(today) {
+      const box = document.getElementById('eventsList');
+      const list = (state.events || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-2 text-center py-6 text-xs text-slate-400">ยังไม่มีวันสำคัญ</div>`;
+        return;
+      }
+      box.innerHTML = list.map((ev) => {
+        const diff = dayDiffStr(ev.date, today);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex items-start justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm text-slate-900">⭐ ${escapeHtml(ev.id)} · ${escapeHtml(ev.title)}</div>
+              <div class="text-xs text-indigo-700 font-medium mt-0.5">${fmtThDate(ev.date)} (${diff < 0 ? 'ผ่านมาแล้ว ' + Math.abs(diff) + ' วัน' : diff === 0 ? 'วันนี้' : 'อีก ' + diff + ' วัน'})</div>
+              <div class="text-xs text-slate-500 mt-1 space-x-2">
+                ${ev.place ? `<span>📍 ${escapeHtml(ev.place)}</span>` : ''}
+                ${ev.outfit ? `<span>👔 ${escapeHtml(ev.outfit)}</span>` : ''}
+              </div>
+              ${ev.note ? `<div class="text-xs text-slate-500 mt-1">📝 ${escapeHtml(ev.note)}</div>` : ''}
+            </div>
+            <button onclick="deleteRecord('event','${ev.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button>
+          </div>
+        `;
+      }).join('');
+    }
 
-      <div>
-        <div class="card-title"><span>รายการคงค้าง (${open.length})</span></div>
-        ${open.map(d=>{
-          const rem=(+d.amount||0)-(+d.paidAmount||0);
-          return `<div class="card item">
-            <div class="money-row">
+    async function submitEvent(e) {
+      e.preventDefault();
+      const title = document.getElementById('evTitle').value.trim();
+      const date = document.getElementById('evDate').value;
+      const place = document.getElementById('evPlace').value.trim();
+      const outfit = document.getElementById('evOutfit').value.trim();
+      if (!title || !date) return;
+      const data = { title, date, place, outfit, note: '' };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'event', data });
+          await refreshAll();
+        } else {
+          state.events.unshift(Object.assign({ id: 'E' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evPlace').value = '';
+        document.getElementById('evOutfit').value = '';
+        showToast('เพิ่มวันสำคัญแล้ว', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function handleSlipFileChange(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      pendingSlipMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingSlipDataUrl = reader.result;
+        document.getElementById('mSlipStatus').textContent = `เลือกไฟล์: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderMoney(ym, inc, exp, net) {
+      document.getElementById('moneyMonthSummary').textContent = `เดือนนี้ (${ym}) · รับ ${fmtBaht(inc)} · จ่าย ${fmtBaht(exp)} · คงเหลือ ${fmtBaht(net)}`;
+      const tbody = document.getElementById('moneyTableBody');
+      const rows = (state.money || []).slice().reverse();
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีรายการบัญชี</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => {
+        const isInc = r.type === 'income';
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${escapeHtml(r.id)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${fmtThDate(r.date)}</td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtml(r.category || (isInc ? 'รายรับ' : 'รายจ่าย'))}</span>
+              <span class="ml-1.5 font-medium text-slate-800">${escapeHtml(r.title || '')}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-rose-600'}">${isInc ? '+' : '-'}${fmtBaht(r.amount)}</td>
+            <td class="py-2.5 px-3 text-center">
+              ${r.slipUrl ? `<button onclick="openImagePreview('สลิปรายการ ${escapeHtml(r.id)}','${escapeHtml(r.slipUrl)}')" class="text-xs text-indigo-600 hover:underline font-medium">ดูสลิป</button>` : '<span class="text-slate-300">-</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="deleteRecord('money','${r.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function submitMoney(e) {
+      e.preventDefault();
+      const type = document.getElementById('mType').value;
+      const category = document.getElementById('mCategory').value.trim() || (type === 'income' ? 'รายรับทั่วไป' : 'อื่น ๆ');
+      const title = document.getElementById('mTitle').value.trim();
+      const amount = document.getElementById('mAmount').value;
+      const date = document.getElementById('mDate').value || todayLocal();
+      let slipUrl = document.getElementById('mSlipUrl').value.trim();
+      let slipId = '';
+
+      try {
+        if (!config.demoMode && config.webAppUrl && pendingSlipDataUrl) {
+          document.getElementById('mSlipStatus').textContent = 'กำลังอัปโหลดสลิป...';
+          const base64 = pendingSlipDataUrl.split(',')[1] || '';
+          const up = await apiCall('uploadSlip', { image: base64, mime: pendingSlipMime });
+          slipUrl = up.slipUrl || slipUrl;
+          slipId = up.slipId || '';
+        } else if (pendingSlipDataUrl && !slipUrl) {
+          slipUrl = pendingSlipDataUrl;
+        }
+
+        const data = { date, type, category, title, amount, note: '', slipUrl, slipId };
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'money', data });
+          await refreshAll();
+        } else {
+          state.money.push(Object.assign({ id: 'M' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+
+        document.getElementById('mTitle').value = '';
+        document.getElementById('mAmount').value = '';
+        document.getElementById('mSlipUrl').value = '';
+        document.getElementById('mSlipFile').value = '';
+        document.getElementById('mSlipStatus').textContent = '';
+        pendingSlipDataUrl = '';
+        showToast('บันทึกรายการบัญชีแล้ว', 'success');
+      } catch (err) {
+        showToast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function refreshMarketPrices() {
+      if (config.demoMode || !config.webAppUrl) {
+        const fx = (33.8 + Math.random() * 0.9).toFixed(2);
+        state.market.usdThb = Number(fx);
+        Object.keys(state.market.prices || {}).forEach((sym) => {
+          const cur = Number(state.market.prices[sym]) || 100;
+          state.market.prices[sym] = Number((cur * (0.985 + Math.random() * 0.03)).toFixed(2));
+        });
+        saveLocalState();
+        renderAll();
+        showToast(`อัปเดตราคาตัวอย่างแล้ว (USD/THB ≈ ${fx})`, 'info');
+        return;
+      }
+      try {
+        const res = await apiCall('refreshMarket');
+        state.market = res.market || state.market;
+        saveLocalState();
+        renderAll();
+        showToast('อัปเดตราคาหุ้น & ค่าเงินจาก Google Finance แล้ว', 'success');
+      } catch (err) {
+        showToast('อัปเดตราคาไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function checkDividendsNow() {
+      if (config.demoMode || !config.webAppUrl) {
+        showToast('โหมดทดลอง: มีรายการปันผลตัวอย่าง SCHD สุทธิ $6.29 แล้ว', 'info');
+        return;
+      }
+      try {
+        const res = await apiCall('checkDividends');
+        await refreshAll();
+        showToast(res.added > 0 ? `พบปันผลใหม่ ${res.added} รายการ` : 'ตรวจสอบปันผลแล้ว ยังไม่มีรอบใหม่', 'success');
+      } catch (err) {
+        showToast('ตรวจปันผลไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    function renderStocksAndDividends(posMap, prices, fx, divNetUsd) {
+      document.getElementById('fxInfoText').textContent = `อัตราแลกเปลี่ยนอ้างอิง: 1 USD = ฿${fx.toFixed(2)}`;
+      document.getElementById('divTotalSummary').textContent = `ปันผลสุทธิสะสม (หลังหักภาษี 15%): ${fmtUsd(divNetUsd)} (≈ ${fmtBaht(divNetUsd * fx)})`;
+
+      const posCards = Object.values(posMap).filter((p) => p.shares > 0);
+      document.getElementById('stockPositionsSummary').innerHTML = posCards.length
+        ? posCards.map((p) => {
+            const curP = Number(prices[p.ticker]) || (p.costUsd / p.shares);
+            const valUsd = p.shares * curP;
+            const pnl = valUsd - p.costUsd;
+            return `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-slate-900">${escapeHtml(p.ticker)}</span>
+                  <span class="text-xs font-semibold ${pnl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${pnl >= 0 ? '+' : ''}${fmtUsd(pnl)}</span>
+                </div>
+                <div class="text-xs text-slate-500 mt-1">${p.shares} หุ้น · ราคา ${fmtUsd(curP)}</div>
+                <div class="text-sm font-bold text-violet-700 mt-1">${fmtUsd(valUsd)} <span class="text-xs font-normal text-slate-500">(≈ ${fmtBaht(valUsd * fx)})</span></div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="col-span-3 text-xs text-slate-400">ยังไม่มีสถานะหุ้นที่ถือครอง</div>`;
+
+      const stBody = document.getElementById('stocksTableBody');
+      const stRows = (state.stocks || []).slice().reverse();
+      stBody.innerHTML = stRows.length
+        ? stRows.map((s) => `
+            <tr>
+              <td class="py-2 px-3 font-mono text-xs">${escapeHtml(s.id)}</td>
+              <td class="py-2 px-3">${fmtThDate(s.tradeDate)}</td>
+              <td class="py-2 px-3 font-bold">${escapeHtml(s.ticker)}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${s.side === 'sell' ? 'bg-amber-100 text-amber-800' : 'bg-violet-100 text-violet-800'}">${s.side === 'sell' ? 'ขาย' : 'ซื้อ'}</span></td>
+              <td class="py-2 px-3 text-right">${Number(s.shares)}</td>
+              <td class="py-2 px-3 text-right">${fmtUsd(s.priceUsd)}</td>
+              <td class="py-2 px-3 text-right"><button onclick="deleteRecord('stock','${s.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="7" class="py-5 text-center text-slate-400">ยังไม่มีประวัติซื้อขายหุ้น</td></tr>`;
+
+      const dvBody = document.getElementById('divTableBody');
+      const dvRows = (state.dividends || []).slice().reverse();
+      dvBody.innerHTML = dvRows.length
+        ? dvRows.map((d) => {
+            const gross = Number(d.grossUsd) || 0;
+            const rate = Number(d.taxRate) || 15;
+            const withheld = d.taxWithheld === '1';
+            const net = d.netUsd !== undefined && d.netUsd !== '' ? Number(d.netUsd) : (withheld ? gross * (1 - rate / 100) : gross);
+            return `
+              <tr>
+                <td class="py-2 px-3 font-mono text-xs">${escapeHtml(d.id)}</td>
+                <td class="py-2 px-3">${fmtThDate(d.payDate)}</td>
+                <td class="py-2 px-3 font-bold">${escapeHtml(d.ticker)}</td>
+                <td class="py-2 px-3 text-right">${fmtUsd(gross)}</td>
+                <td class="py-2 px-3 text-center">
+                  <button onclick="toggleDividendTax('${d.id}', ${withheld ? '0' : '1'})" class="px-2 py-0.5 rounded text-xs font-medium ${withheld ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'}">
+                    ${withheld ? 'หัก 15% แล้ว' : 'ไม่หักภาษี'}
+                  </button>
+                </td>
+                <td class="py-2 px-3 text-right font-bold text-teal-700">${fmtUsd(net)}</td>
+                <td class="py-2 px-3 text-right"><button onclick="deleteRecord('dividend','${d.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button></td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="7" class="py-5 text-center text-slate-400">ยังไม่มีรายการปันผล</td></tr>`;
+    }
+
+    async function submitStock(e) {
+      e.preventDefault();
+      const ticker = document.getElementById('stTicker').value.trim().toUpperCase();
+      const side = document.getElementById('stSide').value;
+      const shares = document.getElementById('stShares').value;
+      const priceUsd = document.getElementById('stPrice').value;
+      const feeUsd = document.getElementById('stFee').value || '0';
+      const tradeDate = document.getElementById('stDate').value || todayLocal();
+      if (!ticker || !(Number(shares) > 0) || !(Number(priceUsd) > 0)) return;
+      const data = { ticker, side, shares, priceUsd, feeUsd, tradeDate, note: '' };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'stock', data });
+          await refreshAll();
+        } else {
+          if (!state.market.prices[ticker]) state.market.prices[ticker] = Number(priceUsd);
+          state.stocks.push(Object.assign({ id: 'K' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('stTicker').value = '';
+        document.getElementById('stShares').value = '';
+        document.getElementById('stPrice').value = '';
+        document.getElementById('stFee').value = '';
+        showToast(`บันทึกไม้หุ้น ${ticker} แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function submitDividend(e) {
+      e.preventDefault();
+      const ticker = document.getElementById('dvTicker').value.trim().toUpperCase();
+      const payDate = document.getElementById('dvDate').value || todayLocal();
+      const gross = Number(document.getElementById('dvGross').value) || 0;
+      const taxWithheld = document.getElementById('dvWithheld').value;
+      const taxRate = 15;
+      const netUsd = taxWithheld === '1' ? +(gross * 0.85).toFixed(4) : +gross.toFixed(4);
+      const note = document.getElementById('dvNote').value.trim();
+      if (!ticker || !(gross > 0)) return;
+      const data = { ticker, payDate, grossUsd: String(gross), taxWithheld, taxRate: String(taxRate), netUsd: String(netUsd), source: 'manual', note };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'dividend', data });
+          await refreshAll();
+        } else {
+          state.dividends.push(Object.assign({ id: 'V' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('dvTicker').value = '';
+        document.getElementById('dvGross').value = '';
+        document.getElementById('dvNote').value = '';
+        showToast(`บันทึกปันผล ${ticker} แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleDividendTax(id, nextVal) {
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('update', { type: 'dividend', id, data: { taxWithheld: String(nextVal) } });
+          await refreshAll();
+        } else {
+          const d = state.dividends.find((x) => x.id === id);
+          if (d) {
+            d.taxWithheld = String(nextVal);
+            const g = Number(d.grossUsd) || 0;
+            d.netUsd = String(d.taxWithheld === '1' ? +(g * 0.85).toFixed(4) : +g.toFixed(4));
+          }
+          saveLocalState();
+          renderAll();
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function renderUsdWallet(bal, fx) {
+      document.getElementById('usdBalanceBadge').textContent = `คงเหลือ ${fmtUsd(bal)} (≈ ${fmtBaht(bal * fx)})`;
+      const tbody = document.getElementById('usdTableBody');
+      const rows = (state.usdWallet || []).slice().reverse();
+      const typeLabel = { exchange: 'แลกเงินเข้ากระเป๋า', deposit: 'ฝาก USD', withdraw: 'ถอน USD' };
+      tbody.innerHTML = rows.length
+        ? rows.map((u) => `
+            <tr>
+              <td class="py-2 px-3 font-mono text-xs">${escapeHtml(u.id)}</td>
+              <td class="py-2 px-3">${fmtThDate(u.date)}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-700">${typeLabel[u.type] || escapeHtml(u.type)}</span></td>
+              <td class="py-2 px-3 text-right font-bold ${u.type === 'withdraw' ? 'text-rose-600' : 'text-sky-700'}">${u.type === 'withdraw' ? '-' : '+'}${fmtUsd(u.amountUsd)}</td>
+              <td class="py-2 px-3 text-right text-xs text-slate-600">${u.thbAmount ? fmtBaht(u.thbAmount) + (u.fxRate ? ` (@${Number(u.fxRate).toFixed(2)})` : '') : '-'}</td>
+              <td class="py-2 px-3 text-xs text-slate-500">${escapeHtml(u.note || '')}</td>
+              <td class="py-2 px-3 text-right"><button onclick="deleteRecord('usd','${u.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="7" class="py-5 text-center text-slate-400">ยังไม่มีรายการในกระเป๋า USD</td></tr>`;
+    }
+
+    async function submitUsd(e) {
+      e.preventDefault();
+      const type = document.getElementById('uType').value;
+      const amountUsd = Number(document.getElementById('uAmountUsd').value) || 0;
+      const thbAmount = Number(document.getElementById('uThbAmount').value) || 0;
+      const date = document.getElementById('uDate').value || todayLocal();
+      const note = document.getElementById('uNote').value.trim();
+      if (!(amountUsd > 0)) return;
+      if (type === 'exchange' && !(thbAmount > 0)) {
+        showToast('กรอกยอดเงินบาทที่แลกไปด้วยครับ', 'warn');
+        return;
+      }
+      const fxRate = thbAmount > 0 ? +(thbAmount / amountUsd).toFixed(4) : '';
+      const data = { date, type, amountUsd: String(amountUsd), thbAmount: thbAmount > 0 ? String(thbAmount) : '', fxRate: String(fxRate), note };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'usd', data });
+          await refreshAll();
+        } else {
+          const uid = 'U' + (Date.now() % 10000);
+          state.usdWallet.push(Object.assign({ id: uid, linkedMoneyId: '' }, data));
+          if (type === 'exchange') {
+            state.money.push({
+              id: 'M' + (Date.now() % 10000),
+              date,
+              type: 'expense',
+              category: 'แลกเงินต่างประเทศ',
+              title: `แลกเงินจากไทยไปดอล (${fmtUsd(amountUsd)})`,
+              amount: String(thbAmount),
+              note: 'ตัดยอดอัตโนมัติจากการแลกเงินเข้า USD Wallet',
+              slipUrl: ''
+            });
+          }
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('uAmountUsd').value = '';
+        document.getElementById('uThbAmount').value = '';
+        document.getElementById('uNote').value = '';
+        showToast('บันทึกรายการกระเป๋า USD แล้ว', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    /* ---------- DEBTS + QR ATTACHMENT ---------- */
+    function handleQrFileChange(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      pendingDebtQrMime = file.type || 'image/png';
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingDebtQrDataUrl = reader.result;
+        document.getElementById('dQrStatus').textContent = `แนบ QR: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderDebts(today, oweMe, iOwe) {
+      document.getElementById('debtTotalsBadge').textContent = `รอรับคืน ${fmtBaht(oweMe)} · ต้องจ่ายคืน ${fmtBaht(iOwe)}`;
+      const box = document.getElementById('debtsList');
+      const list = state.debts || [];
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-2 text-center py-6 text-xs text-slate-400">ไม่มีรายการหนี้สินหรือเงินยืม</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((d) => {
+        const isDone = d.status === 'done';
+        const rem = Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+        const isOweMe = d.direction === 'owe_me';
+        const hasQr = Boolean(d.qrUrl);
+        return `
+          <div class="p-4 rounded-xl border ${isDone ? 'bg-slate-50/70 border-slate-200/60 opacity-70' : 'bg-white border-slate-200'} flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <h3>${d.direction==='owe_me'?'🟢 รอรับคืนจาก':'🔴 ต้องจ่ายคืนให้'} <strong>${esc(d.person)}</strong> <span class="tag">${esc(d.id)}</span></h3>
-                <div class="meta">ยอดเต็ม ${baht(d.amount)} · คืนแล้ว ${baht(d.paidAmount)}${d.dueDate?' · ครบกำหนด '+fmt(d.dueDate):''}</div>
-                ${d.note?`<div class="meta">📝 ${esc(d.note)}</div>`:''}
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded text-xs font-semibold ${isOweMe ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isOweMe ? 'รอรับคืน' : 'ต้องจ่ายคืน'}</span>
+                  <span class="font-bold text-sm text-slate-900">${escapeHtml(d.id)} · ${escapeHtml(d.person)}</span>
+                </div>
+                <div class="text-lg font-bold mt-1 ${isOweMe ? 'text-emerald-600' : 'text-rose-600'}">${fmtBaht(isDone ? d.amount : rem)} <span class="text-xs font-normal text-slate-400">${isDone ? '(ปิดยอดแล้ว)' : `จากทั้งหมด ${fmtBaht(d.amount)}`}</span></div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  ${d.dueDate ? `ครบกำหนด ${fmtThDate(d.dueDate)}` : 'ไม่ระบุวันครบกำหนด'}
+                  ${d.note ? ` · ${escapeHtml(d.note)}` : ''}
+                </div>
               </div>
-              <div class="money-amt num ${d.direction==='owe_me'?'inc':'exp'}">${baht(rem)}</div>
+              <button onclick="deleteRecord('debt','${d.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50">ลบ</button>
             </div>
-            <div class="acts">
-              <button class="btn ghost" onclick="settleDebt('${d.id}','${d.amount}')">✔ ปิดยอดครบแล้ว</button>
-              <button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button>
-            </div>
-          </div>`;
-        }).join('')||'<div class="card empty">ไม่มีหนี้สินคงค้าง 🎉</div>'}
 
-        ${done.length?`<details><summary>ชำระครบแล้ว (${done.length})</summary>${done.map(d=>`<div class="card item"><h3>${esc(d.person)} (${baht(d.amount)})</h3><div class="acts"><button class="btn ghost" onclick="setStatus('debt','${d.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-      </div>
-    </div>
-  `;
-}
-async function addDebt(){
-  const person=$('#d-person').value.trim();
-  const amount=parseFloat($('#d-amt').value);
-  if(!person)return toast('กรอกชื่อบุคคลก่อนครับ');
-  if(!(amount>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  await save('debt',{direction:debtDir,person,amount:String(amount),paidAmount:'0',dueDate:$('#d-due').value,note:$('#d-note').value.trim()});
-}
-async function settleDebt(id,amt){
-  try{await api('update',{type:'debt',id,data:{paidAmount:String(amt),status:'done'}});toast('ปิดยอดหนี้เรียบร้อย');await reload()}catch(e){toast(e.message)}
-}
-
-/* ===== คลังลิงก์และเอกสารสำคัญ ===== */
-let linkQuery='';
-function viewLink(){
-  const q=linkQuery.trim().toLowerCase();
-  const list=[...data.links].reverse().filter(l=>!q||String(l.title).toLowerCase().includes(q)||String(l.category).toLowerCase().includes(q)||String(l.note).toLowerCase().includes(q));
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>เพิ่มลิงก์ / เอกสารสำคัญ</b>
-        <label>ชื่อลิงก์</label><input id="l-title" placeholder="เช่น ฟอร์มเบิกค่าใช้จ่าย / ชีตสรุปงาน">
-        <label>URL ลิงก์</label><input id="l-url" type="url" placeholder="https://...">
-        <div class="row">
-          <div><label>หมวดหมู่</label><input id="l-cat" placeholder="เช่น การเงิน, เรียน, งาน, เอกสาร"></div>
-          <div><label>หมายเหตุ</label><input id="l-note" placeholder="รายละเอียดสั้น ๆ"></div>
-        </div>
-        <button class="btn" onclick="addLink()">บันทึกลิงก์</button>
-      </div>
-
-      <div>
-        <div class="card" style="padding:12px">
-          <input id="l-search" value="${esc(linkQuery)}" oninput="linkQuery=this.value;render()" placeholder="🔍 ค้นหาชื่อลิงก์, หมวดหมู่ หรือหมายเหตุ...">
-        </div>
-        ${list.map(l=>`<div class="card item">
-          <h3>${esc(l.title)} <span class="tag">${esc(l.category||'ทั่วไป')}</span> <span class="tag">${esc(l.id)}</span></h3>
-          <div class="meta" style="word-break:break-all">${esc(l.url)}</div>
-          ${l.note?`<div class="meta">📝 ${esc(l.note)}</div>`:''}
-          <div class="acts">
-            <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(l.url)}">เปิดลิงก์ ↗</a>
-            <button class="btn ghost danger" onclick="del('link','${l.id}')">ลบ</button>
-          </div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีลิงก์ที่บันทึกไว้</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addLink(){
-  const title=$('#l-title').value.trim();
-  const url=$('#l-url').value.trim();
-  if(!title||!url)return toast('กรอกชื่อลิงก์และ URL ก่อนครับ');
-  await save('link',{title,url,category:$('#l-cat').value.trim()||'ทั่วไป',note:$('#l-note').value.trim()});
-}
-
-/* ===== บันทึกสุขภาพและการพักผ่อน ===== */
-function viewHealth(){
-  const list=[...data.health].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const avgSleep=list.filter(x=>Number(x.sleepHours)>0);
-  const avgVal=avgSleep.length?(avgSleep.reduce((s,x)=>s+Number(x.sleepHours),0)/avgSleep.length).toFixed(1):'-';
-
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกสุขภาพและการนอนวันนี้</b>
-        <div class="row">
-          <div><label>วันที่</label><input type="date" id="h-date" value="${serverToday}"></div>
-          <div><label>ชั่วโมงนอน (ชม.)</label><input type="number" step="0.5" min="0" max="24" id="h-sleep" placeholder="เช่น 7.5"></div>
-        </div>
-        <div class="row">
-          <div><label>สภาพร่างกาย</label><select id="h-mood"><option>ปกติ / สดชื่น</option><option>เพลีย / นอนน้อย</option><option>ไม่สบาย / มีอาการ</option></select></div>
-          <div><label>อาการ (ถ้ามี)</label><input id="h-sym" placeholder="เช่น ปวดหัว, เจ็บคอ"></div>
-        </div>
-        <div class="row">
-          <div><label>ยา / วิตามินที่กิน</label><input id="h-med" placeholder="เช่น พาราเซตามอล"></div>
-          <div><label>หมายเหตุเพิ่มเติม</label><input id="h-note" placeholder="เช่น ดื่มน้ำน้อย"></div>
-        </div>
-        <button class="btn" onclick="addHealth()">บันทึกสุขภาพ</button>
-      </div>
-
-      <div>
-        <div class="kpi" style="margin-bottom:14px">
-          <span class="k-lbl">ชั่วโมงนอนเฉลี่ย (${avgSleep.length} วันที่บันทึก)</span>
-          <span class="k-val num">${avgVal} ชม.</span>
-          <span class="k-sub">จดใน LINE ได้: จดสุขภาพ นอน 7.5 | อาการ ปกติ | ยา ไม่มี</span>
-        </div>
-
-        ${list.map(h=>`<div class="card item">
-          <h3>${fmt(h.date)} · นอน <span class="num">${esc(h.sleepHours||'-')}</span> ชม. <span class="tag">${esc(h.mood||'ปกติ')}</span> <span class="tag">${esc(h.id)}</span></h3>
-          ${h.symptom?`<div class="meta">🤒 อาการ: ${esc(h.symptom)}</div>`:''}
-          ${h.medication?`<div class="meta">💊 ยา: ${esc(h.medication)}</div>`:''}
-          ${h.note?`<div class="meta">📝 ${esc(h.note)}</div>`:''}
-          <div class="acts"><button class="btn ghost danger" onclick="del('health','${h.id}')">ลบ</button></div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีบันทึกสุขภาพ</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addHealth(){
-  await save('health',{
-    date:$('#h-date').value||serverToday,
-    sleepHours:$('#h-sleep').value,
-    mood:$('#h-mood').value,
-    symptom:$('#h-sym').value.trim(),
-    medication:$('#h-med').value.trim(),
-    note:$('#h-note').value.trim()
-  });
-}
-
-/* ===== การเตือน & งาน & แลกเวร & วันสำคัญ & บัญชีไทย ===== */
-function remindFields(p,def){
-  const opts=[[7,'ก่อน 7 วัน'],[3,'ก่อน 3 วัน'],[2,'ก่อน 2 วัน'],[1,'ก่อน 1 วัน'],[0,'วันครบกำหนด']];
-  return `<label>แจ้งเตือนในไลน์</label>
-  <div class="chips">${opts.map(o=>`<label><input type="checkbox" name="${p}-before" value="${o[0]}" ${def.includes(o[0])?'checked':''}>${o[1]}</label>`).join('')}</div>
-  <label>และเตือนซ้ำทุก ๆ (วัน) — เว้นว่างถ้าไม่ต้องการ</label>
-  <input type="number" min="1" id="${p}-every" placeholder="เช่น 2">`;
-}
-function readRemind(p){
-  const b=[...document.querySelectorAll(`input[name="${p}-before"]:checked`)].map(x=>x.value).join(',');
-  return {remindBefore:b,remindEvery:$('#'+p+'-every').value.trim()};
-}
-function remindText(it){
-  const parts=[];
-  if(it.remindBefore)parts.push('ก่อน '+it.remindBefore.split(',').map(x=>x==='0'?'วันครบ':x+' วัน').join(', '));
-  if(it.remindEvery)parts.push('ทุก '+it.remindEvery+' วัน');
-  let s=parts.length?'🔔 '+parts.join(' + '):'🔕 ไม่เตือน';
-  if(it.snoozeUntil&&it.snoozeUntil>serverToday)s+=' · 😴 พักเตือนถึง '+fmt(it.snoozeUntil);
-  return s;
-}
-
-function viewTask(){
-  const open=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const done=data.tasks.filter(t=>t.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มงานใหม่</b>
-      <label>งานอะไร</label><input id="t-title" placeholder="เช่น ส่งรายงานประจำเดือน">
-      <div class="row"><div><label>วันที่สั่ง</label><input type="date" id="t-assigned" value="${serverToday}"></div>
-      <div><label>วันครบกำหนด</label><input type="date" id="t-due"></div></div>
-      <label>หมายเหตุ</label><textarea id="t-note"></textarea>
-      ${remindFields('t',[3,1,0])}
-      <button class="btn" onclick="addTask()">บันทึกงาน</button>
-    </div>
-    <div>
-      <div class="card-title"><span>งานที่ยังไม่เสร็จ (${open.length})</span></div>
-      ${open.map(t=>{const l=t.dueDate?diff(t.dueDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(t.title)} <span class="tag">${esc(t.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยกำหนด</span>':''}</h3>
-        <div class="meta">สั่ง ${fmt(t.assignedDate)} · ครบ ${fmt(t.dueDate)}${l!==null?' ('+rel(l)+')':''}</div>
-        ${t.note?`<div class="meta">📝 ${esc(t.note)}</div>`:''}<div class="sub">${remindText(t)}</div>
-        <div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','done')">✔ เสร็จแล้ว</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีงานค้าง 🎉</div>'}
-      ${done.length?`<details><summary>เสร็จแล้ว (${done.length})</summary>${done.map(t=>`<div class="card item"><h3>${esc(t.title)}</h3><div class="meta">เสร็จเมื่อ ${esc(t.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addTask(){
-  const title=$('#t-title').value.trim();if(!title)return toast('กรอกชื่องานก่อนครับ');
-  await save('task',{title,assignedDate:$('#t-assigned').value,dueDate:$('#t-due').value,note:$('#t-note').value.trim(),...readRemind('t')});
-}
-
-function swapHead(s){return s.direction==='i_owe'?`เราต้องแลกเวรคืน <b>${esc(s.withWhom)}</b>`:`<b>${esc(s.withWhom)}</b> ต้องแลกเวรคืนเรา`}
-function viewSwap(){
-  const open=data.swaps.filter(s=>s.status!=='done').sort((a,b)=>(a.returnDate||'9999').localeCompare(b.returnDate||'9999'));
-  const done=data.swaps.filter(s=>s.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>บันทึกการแลกเวร</b>
-      <label>แลกกับใคร</label><input id="s-who" placeholder="ชื่อเพื่อนร่วมงาน">
-      <label>แบบไหน</label>
-      <select id="s-dir" onchange="swapLabels()"><option value="owe_me">เราไปทำเวรแทนเขา → เขาต้องแลกเวรคืนเรา</option><option value="i_owe">เขามาทำเวรแทนเรา → เราต้องแลกเวรคืนเขา</option></select>
-      <div class="row"><div><label id="s-l1">วันที่เราไปทำเวรแทน (ไม่บังคับ)</label><input type="date" id="s-shift"></div>
-      <div><label>วันที่นัดแลกคืน (ไม่บังคับ)</label><input type="date" id="s-return"></div></div>
-      <label>หมายเหตุ</label><textarea id="s-note"></textarea>
-      ${remindFields('s',[1,0])}
-      <button class="btn" onclick="addSwap()">บันทึกการแลกเวร</button>
-    </div>
-    <div>
-      <div class="card-title"><span>เวรที่ยังแลกไม่ครบ (${open.length})</span></div>
-      <div class="hint" style="margin-bottom:8px">ติ๊กครบทั้ง 2 ช่อง รายการจะปิดเองเมื่อแลกเวรเสร็จ</div>
-      ${open.map(s=>{const l=s.returnDate?diff(s.returnDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(s.id)} ${swapHead(s)}${l!==null&&l<0?'<span class="tag late">เลยนัด</span>':''}</h3>
-        <div class="meta">${s.shiftDate?'เวรวันที่ '+fmt(s.shiftDate):'ยังไม่ได้ระบุวันที่แลก'}${s.returnDate?' · นัดคืน '+fmt(s.returnDate)+' ('+rel(l)+')':' · ยังไม่ได้นัดวันคืน'}</div>
-        ${s.note?`<div class="meta">📝 ${esc(s.note)}</div>`:''}
-        <div class="ticks">
-          <label class="chk"><input type="checkbox" ${s.myDone==='1'?'checked':''} onchange="tick('${s.id}','myDone',this.checked)"> เราทำเวรแทนไปแล้ว</label>
-          <label class="chk"><input type="checkbox" ${s.theirDone==='1'?'checked':''} onchange="tick('${s.id}','theirDone',this.checked)"> ${esc(s.withWhom)} ทำเวรแทนไปแล้ว</label>
-        </div>
-        <div class="sub">${remindText(s)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีเวรค้างแลกคืน 🎉</div>'}
-      ${done.length?`<details><summary>แลกครบแล้ว (${done.length})</summary>${done.map(s=>`<div class="card item"><h3>${esc(s.id)} ${swapHead(s)}</h3><div class="meta">ปิดเมื่อ ${esc(s.doneAt)}${s.shiftDate?' · เวรวันที่ '+fmt(s.shiftDate):''}</div><div class="acts"><button class="btn ghost" onclick="reopenSwap('${s.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-function swapLabels(){$('#s-l1').textContent=$('#s-dir').value==='owe_me'?'วันที่เราไปทำเวรแทน (ไม่บังคับ)':'วันที่เขามาทำเวรแทนเรา (ไม่บังคับ)'}
-async function addSwap(){
-  const w=$('#s-who').value.trim();if(!w)return toast('กรอกชื่อคนที่แลกด้วยครับ');
-  await save('swap',{withWhom:w,direction:$('#s-dir').value,shiftDate:$('#s-shift').value,returnDate:$('#s-return').value,note:$('#s-note').value.trim(),myDone:'',theirDone:'',...readRemind('s')});
-}
-async function tick(id,field,on){
-  try{await api('update',{type:'swap',id,data:{[field]:on?'1':''}});await reload();
-    const s=data.swaps.find(x=>x.id===id);if(s&&s.status==='done')toast('🎉 แลกเวรครบทั้ง 2 ฝั่งแล้ว')}
-  catch(e){toast(e.message);reload()}
-}
-async function reopenSwap(id){try{await api('update',{type:'swap',id,data:{theirDone:''}});await reload()}catch(e){toast(e.message)}}
-
-function viewEvent(){
-  const up=data.events.filter(e=>diff(e.date,serverToday)>=0).sort((a,b)=>a.date.localeCompare(b.date));
-  const past=data.events.filter(e=>diff(e.date,serverToday)<0).sort((a,b)=>b.date.localeCompare(a.date));
-  const det=e=>{const b=[];if(e.startTime||e.endTime)b.push('🕐 '+(e.startTime||'?')+(e.endTime?' – '+e.endTime:''));if(e.place)b.push('📍 '+esc(e.place));if(e.outfit)b.push('👔 '+esc(e.outfit));return b.length?`<div class="meta">${b.join(' &nbsp; ')}</div>`:''};
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มวันสำคัญ</b>
-      <div class="row"><div><label>วันที่</label><input type="date" id="e-date"></div>
-      <div><label>มีอะไร</label><input id="e-title" placeholder="เช่น ตรวจประเมิน"></div></div>
-      <div class="row"><div><label>เริ่มกี่โมง</label><input type="time" id="e-start"></div>
-      <div><label>ถึงกี่โมง</label><input type="time" id="e-end"></div></div>
-      <div class="row"><div><label>ไปที่ไหน</label><input id="e-place" placeholder="เช่น ห้องประชุม 2"></div>
-      <div><label>ใส่ชุดอะไร</label><input id="e-outfit" placeholder="เช่น ชุดสุภาพ / เครื่องแบบ"></div></div>
-      <label>หมายเหตุ</label><textarea id="e-note"></textarea>
-      ${remindFields('e',[7,1,0])}
-      <button class="btn" onclick="addEvent()">บันทึก</button>
-    </div>
-    <div>
-      <div class="card-title"><span>ที่จะถึง (${up.length})</span></div>
-      ${up.map(e=>`<div class="card item"><h3>${esc(e.title)} <span class="tag">${esc(e.id)}</span></h3>
-        <div class="meta">${fmt(e.date)} (${rel(diff(e.date,serverToday))})</div>${det(e)}${e.note?`<div class="meta">📝 ${esc(e.note)}</div>`:''}<div class="sub">${remindText(e)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')||'<div class="card empty">ยังไม่มีวันสำคัญ</div>'}
-      ${past.length?`<details><summary>ผ่านไปแล้ว (${past.length})</summary>${past.map(e=>`<div class="card item"><h3>${esc(e.title)}</h3><div class="meta">${fmt(e.date)}</div>${det(e)}<div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addEvent(){
-  if(!$('#e-date').value||!$('#e-title').value.trim())return toast('กรอกวันที่และหัวข้อก่อนครับ');
-  await save('event',{date:$('#e-date').value,title:$('#e-title').value.trim(),startTime:$('#e-start').value,endTime:$('#e-end').value,place:$('#e-place').value.trim(),outfit:$('#e-outfit').value.trim(),note:$('#e-note').value.trim(),...readRemind('e')});
-}
-
-function catOptions(){return (moneyType==='income'?INC_CATS:EXP_CATS).map(c=>`<option>${c}</option>`).join('')}
-function getLast6Months(){
-  const res=[];
-  const base=new Date(serverToday+'T00:00:00');
-  for(let i=5;i>=0;i--){
-    const d=new Date(base.getFullYear(),base.getMonth()-i,1);
-    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    res.push({key,lbl:MONTHS[d.getMonth()]});
-  }
-  return res;
-}
-function viewMoney(){
-  const rows=data.money.filter(r=>(r.date||'').startsWith(monthSel)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  let inc=0,exp=0;const by={};
-  rows.forEach(r=>{const a=parseFloat(r.amount)||0;if(r.type==='income')inc+=a;else{exp+=a;by[r.category||'อื่น ๆ']=(by[r.category||'อื่น ๆ']||0)+a}});
-  const cats=Object.keys(by).sort((a,b)=>by[b]-by[a]);
-
-  const m6=getLast6Months().map(m=>{
-    let mInc=0,mExp=0;
-    data.money.forEach(r=>{if((r.date||'').startsWith(m.key)){const a=parseFloat(r.amount)||0;if(r.type==='income')mInc+=a;else mExp+=a;}});
-    return {...m,mInc,mExp};
-  });
-  const maxVal=Math.max(1,...m6.flatMap(x=>[x.mInc,x.mExp]));
-
-  return `
-    <div class="bento-3">
-      <div class="kpi"><span class="k-lbl">รายรับไทย (${monthSel})</span><span class="k-val num inc">${baht(inc)}</span><span class="k-sub">${rows.filter(r=>r.type==='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">รายจ่ายไทย (${monthSel})</span><span class="k-val num exp">${baht(exp)}</span><span class="k-sub">${rows.filter(r=>r.type!=='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">คงเหลือสุทธิเดือนนี้</span><span class="k-val num ${(inc-exp)>=0?'inc':'exp'}">${baht(inc-exp)}</span><span class="k-sub">ไม่รวมเงินดอลลาร์ต่างประเทศ</span></div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการเงินไทย (THB)</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${moneyType==='expense'?'on':''}"><input type="radio" name="m-type" value="expense" ${moneyType==='expense'?'checked':''} onchange="setMoneyType('expense')">🔴 รายจ่าย</label>
-          <label class="${moneyType==='income'?'on':''}"><input type="radio" name="m-type" value="income" ${moneyType==='income'?'checked':''} onchange="setMoneyType('income')">🟢 รายรับ</label>
-        </div>
-        <label>สลิปโอนเงิน (ไม่บังคับ)</label>
-        <div class="slipbox"><input type="file" id="m-file" accept="image/*" onchange="onSlip(this)"><div id="m-slipstat" class="hint"></div><div id="m-prev"></div></div>
-        <div class="row"><div><label>ค่าอะไร</label><input id="m-title" placeholder="เช่น ข้าวเที่ยง"></div>
-        <div><label>หมวด</label><select id="m-cat">${catOptions()}</select></div></div>
-        <div class="row"><div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="m-amt" placeholder="0.00"></div>
-        <div><label>วันที่</label><input type="date" id="m-date" value="${serverToday}"></div></div>
-        <label>หมายเหตุ</label><input id="m-note">
-        <button class="btn" onclick="addMoney()">บันทึกบัญชีไทย</button>
-      </div>
-
-      <div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <b>กราฟรายรับ–รายจ่าย ย้อนหลัง 6 เดือน</b>
-            <input type="month" id="m-month" value="${monthSel}" style="width:auto" onchange="monthSel=this.value||monthSel;render()">
-          </div>
-          <div class="vbars">
-            ${m6.map(x=>`<div class="vbar-col">
-              <div class="vbar-pair" title="${x.lbl}: รับ ${baht(x.mInc)} / จ่าย ${baht(x.mExp)}">
-                <div class="vbar inc-b" style="height:${Math.round((x.mInc/maxVal)*84)}px"></div>
-                <div class="vbar exp-b" style="height:${Math.round((x.mExp/maxVal)*84)}px"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2">
+                ${hasQr
+                  ? `<button onclick="openImagePreview('QR หนี้สิน ${escapeHtml(d.id)} (${escapeHtml(d.person)})','${escapeHtml(d.qrUrl)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700">📎 ดู QR</button>`
+                  : `<span class="text-xs text-slate-400">ไม่มี QR</span>`
+                }
+                <label class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                  ${hasQr ? 'เปลี่ยน QR' : '+ แนบ QR'}
+                  <input type="file" accept="image/*" class="hidden" onchange="attachQrToExistingDebt('${d.id}', this)" />
+                </label>
               </div>
-              <span class="vbar-lbl">${x.lbl}</span>
-            </div>`).join('')}
+              ${!isDone
+                ? `<button onclick="settleDebt('${d.id}', ${Number(d.amount) || 0})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">ปิดยอดหนี้</button>`
+                : `<button onclick="reopenDebt('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 text-slate-600">เปิดใหม่</button>`
+              }
+            </div>
           </div>
-          <div class="sub">🟢 รายรับ &nbsp; 🟠 รายจ่าย</div>
-        </div>
+        `;
+      }).join('');
+    }
 
-        <div class="card">
-          <b>สัดส่วนรายจ่ายตามหมวด (${monthSel})</b>
-          ${cats.length?cats.map(k=>{
-            const pct=exp>0?Math.round((by[k]/exp)*100):0;
-            return `<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span class="num">${baht(by[k])} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-          }).join(''):'<div class="empty">ยังไม่มีรายจ่ายในเดือนนี้</div>'}
-        </div>
-      </div>
-    </div>
+    async function submitDebt(e) {
+      e.preventDefault();
+      const direction = document.getElementById('dDir').value;
+      const person = document.getElementById('dPerson').value.trim();
+      const amount = Number(document.getElementById('dAmount').value) || 0;
+      const dueDate = document.getElementById('dDue').value;
+      const note = document.getElementById('dNote').value.trim();
+      let qrUrl = document.getElementById('dQrUrl').value.trim();
+      let qrId = '';
 
-    <div class="card">
-      <b>รายการในเดือน ${esc(monthSel)} (${rows.length})</b>
-      ${rows.map(r=>`<div class="card item" style="background:var(--panel);margin:10px 0"><div class="money-row"><div><h3>${esc(r.title||r.category)} <span class="tag">${esc(r.id)}</span></h3>
-        <div class="meta">${fmt(r.date)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div>
-        <div class="money-amt num ${r.type==='income'?'inc':'exp'}">${r.type==='income'?'+':'−'}${baht(r.amount)}</div></div>
-        <div class="acts">${r.slipUrl?`<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.slipUrl)}">ดูสลิป</a>`:''}<button class="btn ghost danger" onclick="del('money','${r.id}')">ลบ</button></div></div>`).join('')||'<div class="empty">ยังไม่มีรายการ</div>'}
-    </div>
-  `;
-}
-function setMoneyType(t){moneyType=t;document.querySelectorAll('.seg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').value===t));$('#m-cat').innerHTML=catOptions()}
+      if (!person || !(amount > 0)) return;
 
-async function shrink(file){
-  const max=1600;let w,h,src;
-  if(window.createImageBitmap){const b=await createImageBitmap(file);w=b.width;h=b.height;src=b}
-  else{src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
-  const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',0.85);
-}
-async function onSlip(inp){
-  const f=inp.files&&inp.files[0];if(!f)return;
-  const st=$('#m-slipstat');slip=null;st.textContent='⏳ กำลังอัปโหลดและอ่านสลิป…';
-  try{
-    const url=await shrink(f);
-    $('#m-prev').innerHTML=`<img src="${url}" alt="สลิป">`;
-    const j=await api('uploadSlip',{image:url.split(',')[1],mime:'image/jpeg'});
-    slip={slipId:j.slipId,slipUrl:j.slipUrl};
-    if(j.amount){$('#m-amt').value=j.amount;st.textContent=`✅ อ่านยอดได้ ${baht(j.amount)} — ตรวจให้ถูกต้องก่อนบันทึกนะครับ`}
-    else st.textContent='📎 เก็บสลิปแล้ว แต่อ่านยอดไม่ได้ กรุณากรอกจำนวนเงินเอง'+(j.error?' ('+j.error.slice(0,80)+')':'');
-    if(j.date&&Math.abs(diff(j.date,serverToday))<=400)$('#m-date').value=j.date;
-  }catch(e){st.textContent='❌ '+e.message}
-}
-async function addMoney(){
-  const amt=parseFloat($('#m-amt').value);
-  if(!(amt>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  if(!$('#m-title').value.trim()&&!$('#m-cat').value)return toast('กรอกว่าค่าอะไรก่อนครับ');
-  await save('money',{date:$('#m-date').value,type:moneyType,category:$('#m-cat').value,title:$('#m-title').value.trim(),amount:String(amt),note:$('#m-note').value.trim(),slipUrl:slip?slip.slipUrl:'',slipId:slip?slip.slipId:''});
-  slip=null;
-}
+      try {
+        if (!config.demoMode && config.webAppUrl && pendingDebtQrDataUrl) {
+          document.getElementById('dQrStatus').textContent = 'กำลังอัปโหลด QR...';
+          const base64 = pendingDebtQrDataUrl.split(',')[1] || '';
+          const up = await apiCall('uploadQr', { image: base64, mime: pendingDebtQrMime });
+          qrUrl = up.qrUrl || qrUrl;
+          qrId = up.qrId || '';
+        } else if (pendingDebtQrDataUrl && !qrUrl) {
+          qrUrl = pendingDebtQrDataUrl;
+          qrId = 'local-qr';
+        }
 
-/* ===== ตั้งค่า ===== */
-function viewSettings(){
-  return `<div class="bento-2">
-    <div class="card">
-      <b>เชื่อมต่อหลังบ้าน (บันทึกเฉพาะในเครื่องนี้)</b>
-      <label>Web App URL ของ Apps Script</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
-      <label>รหัสผ่าน (API_KEY)</label><input id="c-key" type="password" value="${esc(cfg.key||'')}">
-      <label>หน้าเริ่มต้นเมื่อเปิดแอปบนเครื่องนี้</label>
-      <select id="c-def-tab">
-        ${NAV_ITEMS.filter(x=>x.id!=='settings').map(x=>`<option value="${x.id}" ${(pref.tab||'overview')===x.id?'selected':''}>${x.label}</option>`).join('')}
-      </select>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="saveCfg()">บันทึกและเชื่อมต่อ</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="clearLocalCfg()">ล้างค่าในเครื่องนี้</button>
-      </div>
-    </div>
+        const data = { direction, person, amount: String(amount), paidAmount: '0', dueDate, status: 'open', note, qrUrl, qrId };
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'debt', data });
+          await refreshAll();
+        } else {
+          state.debts.unshift(Object.assign({ id: 'D' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
 
-    <div class="card">
-      <b>LINE และ AI Gemini</b>
-      <div class="meta">LINE: ${settings.hasToken?'✅ มี Token':'⚠️ ยังไม่มี Token'} · ${settings.linked?'✅ ผูกบัญชีแล้ว':'⚠️ ยังไม่ผูกบัญชี'}</div>
-      <div class="meta">Gemini: ${(pref.geminiKey||settings.hasGeminiKey)?'✅ พร้อมใช้งาน':'⚠️ ยังไม่ได้ใส่ Gemini API Key'} · โมเดล <code>${esc(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')}</code></div>
-      <label>Gemini API Key</label>
-      <input id="g-key" type="password" value="${esc(pref.geminiKey||'')}" placeholder="${settings.hasGeminiKey?'•••••••• (มีในหลังบ้านแล้ว)':'วาง Gemini API Key ที่นี่'}">
-      <label>โมเดล Gemini</label>
-      <select id="g-model">
-        ${['gemini-3.5-flash-lite','gemini-2.5-pro'].map(m=>`<option value="${m}" ${(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')===m?'selected':''}>${m}</option>`).join('')}
-      </select>
-      <label>Channel access token ของ LINE (ใส่เฉพาะตอนต้องการเปลี่ยน)</label>
-      <input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
-      <label>ส่งสรุปแจ้งเตือนและเช็กปันผลอัตโนมัติทุกวันเวลา</label>
-      <select id="l-hour">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h==(settings.hour??8)?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="saveLine()">บันทึก LINE & Gemini</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ส่งข้อความทดสอบ LINE</button>
-      </div>
-    </div>
-  </div>`;
-}
-async function saveCfg(){
-  cfg={url:$('#c-url').value.trim(),key:$('#c-key').value.trim()};
-  pref.tab=$('#c-def-tab').value||'overview';
-  localStorage.setItem(LS_CFG,JSON.stringify(cfg));
-  savePref();
-  try{settings=await api('getSettings');toast('เชื่อมต่อสำเร็จ');await reload();go('settings')}
-  catch(e){updateConnBadge(false);toast(e.message)}
-}
-function clearLocalCfg(){
-  localStorage.removeItem(LS_CFG);
-  pref.geminiKey='';
-  savePref();
-  cfg={};
-  updateConnBadge(false);
-  toast('ล้างค่าในเครื่องนี้แล้ว');
-  render();
-}
-async function saveLine(){
-  const gk=$('#g-key').value.trim();
-  const gm=$('#g-model').value;
-  if(gk)pref.geminiKey=gk;
-  pref.geminiModel=gm;
-  savePref();
-  try{
-    await api('saveSettings',{lineToken:$('#l-token').value,hour:$('#l-hour').value,geminiKey:gk,geminiModel:gm});
-    settings=await api('getSettings');
-    toast('บันทึก LINE และ Gemini แล้ว');
-    render();
-  }catch(e){
-    toast('บันทึกในเครื่องนี้แล้ว (หลังบ้าน: '+e.message+')');
-    render();
-  }
-}
-async function testLine(){
-  try{const j=await api('testLine');toast(j.ok?'ส่งแล้ว เช็คในไลน์ครับ':'ส่งไม่สำเร็จ')}
-  catch(e){toast(e.message)}
-}
+        document.getElementById('dPerson').value = '';
+        document.getElementById('dAmount').value = '';
+        document.getElementById('dNote').value = '';
+        document.getElementById('dQrUrl').value = '';
+        document.getElementById('dQrFile').value = '';
+        document.getElementById('dQrStatus').textContent = '';
+        pendingDebtQrDataUrl = '';
+        showToast('บันทึกรายการหนี้สินแล้ว', 'success');
+      } catch (err) {
+        showToast('บันทึกรายการหนี้ไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
 
-/* ===== การทำงานร่วม ===== */
-async function save(type,d){try{await api('add',{type,data:d});toast('บันทึกแล้ว');await reload()}catch(e){toast(e.message)}}
-async function setStatus(type,id,status){try{await api('update',{type,id,data:{status}});await reload()}catch(e){toast(e.message)}}
-async function del(type,id){if(!confirm('ลบรายการ '+id+' ?'))return;try{await api('delete',{type,id});await reload()}catch(e){toast(e.message)}}
+    async function attachQrToExistingDebt(id, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const mime = file.type || 'image/png';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          let qrUrl = reader.result;
+          let qrId = 'local-qr';
+          if (!config.demoMode && config.webAppUrl) {
+            const base64 = String(reader.result).split(',')[1] || '';
+            const up = await apiCall('uploadQr', { image: base64, mime });
+            qrUrl = up.qrUrl;
+            qrId = up.qrId;
+            await apiCall('update', { type: 'debt', id, data: { qrUrl, qrId } });
+            await refreshAll();
+          } else {
+            const d = state.debts.find((x) => x.id === id);
+            if (d) { d.qrUrl = qrUrl; d.qrId = qrId; }
+            saveLocalState();
+            renderAll();
+          }
+          showToast(`แนบ QR ให้รายการ ${id} แล้ว`, 'success');
+        } catch (err) {
+          showToast('แนบ QR ไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
 
-function go(nextTab){
-  tab=nextTab;
-  if(nextTab!=='settings'){pref.tab=nextTab;savePref()}
-  render();
-  if(tab==='settings'&&cfg.url&&cfg.key){api('getSettings').then(s=>{settings=s;render()}).catch(()=>{})}
-}
+    async function settleDebt(id, fullAmount) {
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('update', { type: 'debt', id, data: { paidAmount: String(fullAmount), status: 'done' } });
+          await refreshAll();
+        } else {
+          const d = state.debts.find((x) => x.id === id);
+          if (d) { d.paidAmount = String(fullAmount); d.status = 'done'; }
+          saveLocalState();
+          renderAll();
+        }
+        showToast(`ปิดยอดหนี้ ${id} แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
-function renderNav(){
-  const w=computeWealth();
-  const counts={
-    task:data.tasks.filter(t=>t.status==='open').length,
-    swap:data.swaps.filter(s=>s.status!=='done').length,
-    event:data.events.filter(e=>diff(e.date,serverToday)>=0).length,
-    stock:w.holdings.length,
-    debt:data.debts.filter(d=>d.status!=='done').length,
-    link:data.links.length
-  };
-  $('#side-nav').innerHTML=NAV_ITEMS.map(n=>{
-    const c=counts[n.id];
-    return `<button class="nav-btn ${tab===n.id?'on':''}" onclick="go('${n.id}')">
-      <span class="nav-left"><span>${n.icon}</span><span>${n.label}</span></span>
-      ${c?`<span class="nav-cnt num">${c}</span>`:''}
-    </button>`;
-  }).join('');
-  $('#mob-nav').innerHTML=NAV_ITEMS.map(n=>`<button class="${tab===n.id?'on':''}" onclick="go('${n.id}')"><span>${n.icon}</span><span>${n.label}</span></button>`).join('');
-}
+    async function reopenDebt(id) {
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('update', { type: 'debt', id, data: { paidAmount: '0', status: 'open' } });
+          await refreshAll();
+        } else {
+          const d = state.debts.find((x) => x.id === id);
+          if (d) { d.paidAmount = '0'; d.status = 'open'; }
+          saveLocalState();
+          renderAll();
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
-function render(){
-  renderNav();
-  $('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';
-  const titles={
-    overview:['ภาพรวมสินทรัพย์ & ชีวิตประจำวัน','การ์ดรวมทุกเงิน (ไทย + ดอลต่างประเทศ + หุ้น US) และสรุปทุกโมดูล'],
-    stock:['พอร์ตหุ้นอเมริกา & ปันผล (Dividends)','บันทึกรายไม้ซื้อ/ขาย กรอกปันผลในอดีต ติ๊กหักภาษี 15% และตรวจปันผลอัตโนมัติ'],
-    usd:['เงินดอลลาร์ต่างประเทศ (USD Wallet)','แยกออกจากเงินไทย แลกเงินจากไทยไปดอลพร้อมตัดยอดบัญชีไทยอัตโนมัติ'],
-    money:['บัญชีเงินไทย (THB)','รายรับ-รายจ่าย สแกนสลิป OCR และรายการตัดยอดแลกเงิน'],
-    debt:['ติดตามหนี้สิน / เงินยืม','บันทึกยอดรอรับคืนและยอดที่ต้องจ่ายคืน'],
-    task:['งาน (Tasks)','จัดการงานค้างและแจ้งเตือนใน LINE'],
-    swap:['แลกเวร (Swaps)','ติ๊กครบทั้ง 2 ฝั่ง รายการจะปิดให้อัตโนมัติ'],
-    event:['วันสำคัญ (Events)','นัดหมาย สถานที่ ชุดที่ใส่ และเวลา'],
-    link:['คลังลิงก์และเอกสารสำคัญ','รวบรวมลิงก์ที่ใช้บ่อย ค้นหาได้ทันที'],
-    health:['บันทึกสุขภาพและการพักผ่อน','บันทึกชั่วโมงนอน อาการ และยาที่ใช้'],
-    gemini:['Gemini AI Assistant','ผู้ช่วยวิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล และข้อมูลทั้งหมด'],
-    settings:['ตั้งค่า (Settings)','เชื่อมต่อ API, LINE และ Gemini (gemini-3.5-flash-lite)']
-  };
-  const [pt,ps]=titles[tab]||['เลขาส่วนตัว',''];
-  $('#page-title').textContent=pt;
-  $('#page-sub').textContent=ps;
+    function renderLinksAndHealth() {
+      const linksBox = document.getElementById('linksList');
+      const links = state.links || [];
+      linksBox.innerHTML = links.length
+        ? links.slice().reverse().map((l) => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-brand-700">[${escapeHtml(l.category || 'ทั่วไป')}] <span class="text-slate-900">${escapeHtml(l.title)}</span></div>
+                <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="text-xs text-sky-600 hover:underline break-all">${escapeHtml(l.url)}</a>
+              </div>
+              <button onclick="deleteRecord('link','${l.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50 shrink-0">ลบ</button>
+            </div>
+          `).join('')
+        : `<div class="text-center py-5 text-xs text-slate-400">ยังไม่มีลิงก์ในคลัง</div>`;
 
-  const views={
-    overview:viewOverview,
-    stock:viewStock,
-    usd:viewUsd,
-    money:viewMoney,
-    debt:viewDebt,
-    task:viewTask,
-    swap:viewSwap,
-    event:viewEvent,
-    link:viewLink,
-    health:viewHealth,
-    gemini:viewGemini,
-    settings:viewSettings
-  };
-  $('#main').innerHTML=(views[tab]||viewOverview)();
-}
+      const healthBox = document.getElementById('healthList');
+      const health = state.health || [];
+      healthBox.innerHTML = health.length
+        ? health.slice().reverse().map((h) => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="text-xs">
+                <span class="font-bold text-slate-900">${fmtThDate(h.date)}</span>
+                <span class="ml-2 text-emerald-700 font-medium">นอน ${escapeHtml(h.sleepHours || '-')} ชม.</span>
+                ${h.symptom ? `<span class="ml-2 text-slate-600">· อาการ: ${escapeHtml(h.symptom)}</span>` : ''}
+                ${h.medication ? `<span class="ml-2 text-slate-600">· ยา: ${escapeHtml(h.medication)}</span>` : ''}
+              </div>
+              <button onclick="deleteRecord('health','${h.id}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50 shrink-0">ลบ</button>
+            </div>
+          `).join('')
+        : `<div class="text-center py-5 text-xs text-slate-400">ยังไม่มีบันทึกสุขภาพ</div>`;
+    }
 
-render();
-if(cfg.url&&cfg.key)reload();
-</script>
+    async function submitLink(e) {
+      e.preventDefault();
+      const title = document.getElementById('lTitle').value.trim();
+      const category = document.getElementById('lCategory').value.trim() || 'ทั่วไป';
+      const url = document.getElementById('lUrl').value.trim();
+      const note = document.getElementById('lNote').value.trim();
+      if (!title || !url) return;
+      const data = { title, category, url, tag: '', note };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'link', data });
+          await refreshAll();
+        } else {
+          state.links.push(Object.assign({ id: 'L' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('lTitle').value = '';
+        document.getElementById('lUrl').value = '';
+        document.getElementById('lNote').value = '';
+        showToast('บันทึกลิงก์แล้ว', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function submitHealth(e) {
+      e.preventDefault();
+      const date = document.getElementById('hDate').value || todayLocal();
+      const sleepHours = document.getElementById('hSleep').value;
+      const symptom = document.getElementById('hSymptom').value.trim();
+      const medication = document.getElementById('hMed').value.trim();
+      const note = document.getElementById('hNote').value.trim();
+      const data = { date, sleepHours, mood: symptom ? 'มีอาการ' : 'ปกติ', symptom, medication, note };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('add', { type: 'health', data });
+          await refreshAll();
+        } else {
+          state.health.push(Object.assign({ id: 'H' + (Date.now() % 10000) }, data));
+          saveLocalState();
+          renderAll();
+        }
+        document.getElementById('hSleep').value = '';
+        document.getElementById('hSymptom').value = '';
+        document.getElementById('hMed').value = '';
+        document.getElementById('hNote').value = '';
+        showToast('บันทึกสุขภาพแล้ว', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteRecord(type, id) {
+      if (!confirm(`ยืนยันลบรายการ ${id} ใช่ไหมครับ?`)) return;
+      const sheetKeyMap = {
+        task: 'tasks',
+        swap: 'swaps',
+        event: 'events',
+        money: 'money',
+        stock: 'stocks',
+        dividend: 'dividends',
+        usd: 'usdWallet',
+        debt: 'debts',
+        link: 'links',
+        health: 'health'
+      };
+      try {
+        if (!config.demoMode && config.webAppUrl) {
+          await apiCall('delete', { type, id });
+          await refreshAll();
+        } else {
+          const arrKey = sheetKeyMap[type];
+          if (arrKey && Array.isArray(state[arrKey])) {
+            state[arrKey] = state[arrKey].filter((x) => x.id !== id);
+          }
+          saveLocalState();
+          renderAll();
+        }
+        showToast(`ลบ ${id} แล้ว`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    /* ---------- AI ASSISTANT ---------- */
+    function appendChatBubble(containerId, role, text) {
+      const box = document.getElementById(containerId);
+      const isUser = role === 'user';
+      const el = document.createElement('div');
+      el.className = `p-3 rounded-xl max-w-[90%] whitespace-pre-line ${isUser ? 'ml-auto bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}`;
+      el.textContent = text;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+      return el;
+    }
+
+    async function askAiAssistant(promptText, targetLogId) {
+      appendChatBubble(targetLogId, 'user', promptText);
+      const thinkingEl = appendChatBubble(targetLogId, 'assistant', 'กำลังคิดคำตอบ...');
+
+      if (config.demoMode || !config.webAppUrl) {
+        const openT = state.tasks.filter((t) => t.status !== 'done').length;
+        const openS = state.swaps.filter((s) => s.status !== 'done').length;
+        const debtRem = state.debts.filter((d) => d.status !== 'done').reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paidAmount || 0)), 0);
+        thinkingEl.textContent = `[โหมดทดลอง Demo]
+รับทราบคำถาม: "${promptText}"
+• ตอนนี้มีงานค้าง ${openT} รายการ และเวรค้าง ${openS} รายการ
+• ยอดหนี้สินคงค้างรวม ${fmtBaht(debtRem)}
+(หากเชื่อมต่อ Google Apps Script และตั้ง GEMINI_API_KEY จะตอบด้วย Gemini ${config.geminiModel} แบบเต็มรูปแบบครับ)`;
+        return;
+      }
+
+      try {
+        const res = await apiCall('askGemini', {
+          prompt: promptText,
+          geminiKey: config.geminiKey || '',
+          geminiModel: config.geminiModel || 'gemini-3.5-flash-lite'
+        });
+        thinkingEl.textContent = res.reply || 'ไม่ได้รับคำตอบครับ';
+      } catch (err) {
+        thinkingEl.textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+      }
+    }
+
+    function quickAskAi(q) {
+      switchTab('ai');
+      askAiAssistant(q, 'aiChatLogTab');
+    }
+
+    function submitAiTab(e) {
+      e.preventDefault();
+      const inp = document.getElementById('aiInputTab');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      askAiAssistant(q, 'aiChatLogTab');
+    }
+
+    function submitAiModal(e) {
+      e.preventDefault();
+      const inp = document.getElementById('aiInputModal');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      askAiAssistant(q, 'aiChatLogModal');
+    }
+
+    /* ---------- MODALS & TABS ---------- */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById('cfgWebAppUrl').value = config.webAppUrl || '';
+      document.getElementById('cfgApiKey').value = config.apiKey || '';
+      document.getElementById('cfgHour').value = config.hour ?? 8;
+      document.getElementById('cfgGeminiKey').value = config.geminiKey || '';
+      document.getElementById('cfgGeminiModel').value = config.geminiModel || 'gemini-3.5-flash-lite';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    async function saveSettings() {
+      config.webAppUrl = document.getElementById('cfgWebAppUrl').value.trim();
+      config.apiKey = document.getElementById('cfgApiKey').value.trim();
+      config.hour = Number(document.getElementById('cfgHour').value || 8);
+      config.geminiKey = document.getElementById('cfgGeminiKey').value.trim();
+      config.geminiModel = document.getElementById('cfgGeminiModel').value.trim() || 'gemini-3.5-flash-lite';
+      const lineToken = document.getElementById('cfgLineToken').value.trim();
+
+      if (config.webAppUrl && config.apiKey) {
+        config.demoMode = false;
+      }
+      saveConfigToStorage();
+      updateHeaderModeBadge();
+
+      if (!config.demoMode && config.webAppUrl) {
+        try {
+          await apiCall('saveSettings', {
+            hour: config.hour,
+            lineToken: lineToken || undefined,
+            geminiKey: config.geminiKey || undefined,
+            geminiModel: config.geminiModel
+          });
+          document.getElementById('cfgLineToken').value = '';
+          closeSettingsModal();
+          await refreshAll();
+          return;
+        } catch (err) {
+          showToast('บันทึกฝั่งเซิร์ฟเวอร์ไม่สำเร็จ: ' + err.message, 'warn');
+        }
+      }
+
+      closeSettingsModal();
+      renderAll();
+      showToast('บันทึกการตั้งค่าแล้ว', 'success');
+    }
+
+    function toggleDemoMode() {
+      if (!config.demoMode) {
+        config.demoMode = true;
+        saveConfigToStorage();
+        updateHeaderModeBadge();
+        renderAll();
+        showToast('เปลี่ยนเป็นโหมดทดลอง (Demo) แล้ว', 'info');
+      } else {
+        if (!config.webAppUrl || !config.apiKey) {
+          showToast('กรอก Web App URL และ API Key ก่อนเข้าโหมด Live', 'warn');
+          return;
+        }
+        config.demoMode = false;
+        saveConfigToStorage();
+        updateHeaderModeBadge();
+        refreshAll();
+      }
+    }
+
+    async function testLineConnection() {
+      if (config.demoMode || !config.webAppUrl) {
+        showToast('โหมดทดลอง: เชื่อมต่อ Web App จริงก่อนจึงจะทดสอบส่ง LINE ได้', 'warn');
+        return;
+      }
+      try {
+        await apiCall('testLine');
+        showToast('ส่งข้อความทดสอบไปยัง LINE แล้ว', 'success');
+      } catch (err) {
+        showToast('ส่ง LINE ไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    function resetDemoData() {
+      state = createDemoState();
+      saveLocalState();
+      renderAll();
+      showToast('คืนค่าข้อมูลตัวอย่างเรียบร้อยแล้ว', 'success');
+    }
+
+    function openAiModal() {
+      document.getElementById('aiModal').classList.remove('hidden');
+      document.getElementById('aiInputModal').focus();
+    }
+
+    function closeAiModal() {
+      document.getElementById('aiModal').classList.add('hidden');
+    }
+
+    function openImagePreview(title, url) {
+      document.getElementById('qrPreviewTitle').textContent = title;
+      const body = document.getElementById('qrPreviewBody');
+      const extLink = document.getElementById('qrExternalLink');
+      extLink.href = url;
+      body.innerHTML = `<img src="${escapeHtml(url)}" alt="QR Preview" class="max-h-72 w-auto rounded-lg object-contain" onerror="this.outerHTML='<div class=\'text-xs text-slate-500 p-4\'>ไม่สามารถแสดงรูปโดยตรงในกรอบนี้ได้ สามารถกดปุ่มเปิดลิงก์ในแท็บใหม่เพื่อดูไฟล์บน Google Drive ครับ</div>'" />`;
+      document.getElementById('qrPreviewModal').classList.remove('hidden');
+    }
+
+    function closeQrPreview() {
+      document.getElementById('qrPreviewModal').classList.add('hidden');
+    }
+
+    // Boot
+    loadConfigAndState();
+    renderAll();
+    updateHeaderModeBadge();
+    if (!config.demoMode && config.webAppUrl) {
+      refreshAll();
+    }
+  </script>
 </body>
 </html>
