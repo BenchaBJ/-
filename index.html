@@ -850,7 +850,6 @@
       const today = state.today || todayLocal();
       document.getElementById('todayLabel').textContent = 'วันนี้: ' + fmtThDate(today);
 
-      // Default date inputs
       ['taskDue', 'evDate', 'mDate', 'stDate', 'dvDate', 'uDate', 'dDue', 'hDate'].forEach((id) => {
         const el = document.getElementById(id);
         if (el && !el.value) el.value = today;
@@ -923,7 +922,6 @@
       });
       const debtNet = debtOweMe - debtIOwe;
 
-      // KPIs
       document.getElementById('kpiTasks').textContent = openTasks.length;
       document.getElementById('kpiSwaps').textContent = openSwaps.length;
 
@@ -1350,7 +1348,7 @@
         state.market = res.market || state.market;
         saveLocalState();
         renderAll();
-        showToast('อัปเดตราคาหุ้น & ค่าเงินจาก Google Finance แล้ว', 'success');
+        showToast('อัปเดตราคาหุ้น & ค่าเงินเรียบร้อยแล้ว', 'success');
       } catch (err) {
         showToast('อัปเดตราคาไม่สำเร็จ: ' + err.message, 'error');
       }
@@ -1892,11 +1890,7 @@
         const openT = state.tasks.filter((t) => t.status !== 'done').length;
         const openS = state.swaps.filter((s) => s.status !== 'done').length;
         const debtRem = state.debts.filter((d) => d.status !== 'done').reduce((s, d) => s + Math.max(0, Number(d.amount) - Number(d.paidAmount || 0)), 0);
-        thinkingEl.textContent = `[โหมดทดลอง Demo]
-รับทราบคำถาม: "${promptText}"
-• ตอนนี้มีงานค้าง ${openT} รายการ และเวรค้าง ${openS} รายการ
-• ยอดหนี้สินคงค้างรวม ${fmtBaht(debtRem)}
-(หากเชื่อมต่อ Google Apps Script และตั้ง GEMINI_API_KEY จะตอบด้วย Gemini ${config.geminiModel} แบบเต็มรูปแบบครับ)`;
+        thinkingEl.textContent = `[โหมดทดลอง Demo]\nรับทราบคำถาม: "${promptText}"\n• ตอนนี้มีงานค้าง ${openT} รายการ และเวรค้าง ${openS} รายการ\n• ยอดหนี้สินคงค้างรวม ${fmtBaht(debtRem)}\n(หากเชื่อมต่อ Google Apps Script และตั้ง GEMINI_API_KEY จะตอบด้วย Gemini ${config.geminiModel} แบบเต็มรูปแบบครับ)`;
         return;
       }
 
@@ -2047,7 +2041,7 @@
       const body = document.getElementById('qrPreviewBody');
       const extLink = document.getElementById('qrExternalLink');
       extLink.href = url;
-      body.innerHTML = `<img src="${escapeHtml(url)}" alt="QR Preview" class="max-h-72 w-auto rounded-lg object-contain" onerror="this.outerHTML='<div class=\'text-xs text-slate-500 p-4\'>ไม่สามารถแสดงรูปโดยตรงในกรอบนี้ได้ สามารถกดปุ่มเปิดลิงก์ในแท็บใหม่เพื่อดูไฟล์บน Google Drive ครับ</div>'" />`;
+      body.innerHTML = `<img src="${escapeHtml(url)}" alt="QR Preview" class="max-h-72 w-auto rounded-lg object-contain" onerror="this.outerHTML='<div class=\\'text-xs text-slate-500 p-4\\'>ไม่สามารถแสดงรูปโดยตรงในกรอบนี้ได้ สามารถกดปุ่มเปิดลิงก์ในแท็บใหม่เพื่อดูไฟล์บน Google Drive ครับ</div>'" />`;
       document.getElementById('qrPreviewModal').classList.remove('hidden');
     }
 
@@ -2055,7 +2049,6 @@
       document.getElementById('qrPreviewModal').classList.add('hidden');
     }
 
-    // Boot
     loadConfigAndState();
     renderAll();
     updateHeaderModeBadge();
