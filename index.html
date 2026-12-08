@@ -1,3 +1,8 @@
+
+
+
+ไอคอน HTML
+index-v6
 <!doctype html>
 <html lang="th">
 <head>
@@ -207,14 +212,24 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
 .confirm-row .c-v{font-weight:600;text-align:right;word-break:break-word}
 .modal-foot{display:flex;justify-content:flex-end;gap:10px}
 
-/* Vajra SVG & 19 Lightning Rays */
-.vajra-stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px}
-.vajra-svg{width:270px;height:185px;overflow:visible;filter:drop-shadow(0 0 18px rgba(240,185,75,.28))}
-.v-ray{stroke:#4a3c28;stroke-width:2.3;stroke-linecap:round;fill:none;opacity:.22;transition:opacity .12s ease, stroke .12s ease, filter .12s ease}
-.v-ray.lit{stroke:#ffd666;opacity:1;filter:drop-shadow(0 0 6px #ffae2b) drop-shadow(0 0 12px #ff7b00)}
-.v-ray.lit-19{stroke:#fff3b0;stroke-width:3;opacity:1;filter:drop-shadow(0 0 10px #ffd666) drop-shadow(0 0 18px #ff9500)}
-.vajra-status{margin-top:8px;font-size:1.05rem;font-weight:700;letter-spacing:.01em;min-height:28px;color:var(--acc-2)}
-.vajra-status.done{color:#ffe07d;font-size:1.25rem;text-shadow:0 0 14px rgba(255,214,102,.65);animation:popDone .28s ease}
+/* Thai Flag Hoisting & Glowing Quote Animation */
+.flag-stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px}
+.flag-scene{position:relative;width:270px;height:192px;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,rgba(45,104,196,.14),rgba(20,17,15,.85));border:1px solid rgba(255,255,255,.08)}
+.flag-pole{position:absolute;left:54px;bottom:10px;width:6px;height:172px;border-radius:999px;background:linear-gradient(90deg,#e6ebf2,#9aa5b4 55%,#5b6472);box-shadow:0 0 12px rgba(255,255,255,.18)}
+.flag-finial{position:absolute;left:50px;bottom:179px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b43c 65%,#9e6912);box-shadow:0 0 10px rgba(255,214,102,.55)}
+.flag-hoist-wrap{position:absolute;left:60px;bottom:14px;transform:translateY(0px);transition:transform .14s linear;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.thai-flag-svg{width:136px;height:90px;border-radius:4px;overflow:hidden;transform-origin:left center;animation:flagWave 1.15s ease-in-out infinite}
+@keyframes flagWave{
+  0%,100%{transform:skewY(-1.8deg) scaleX(1)}
+  50%{transform:skewY(2.2deg) scaleX(.985)}
+}
+.flag-quote-wrap{margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);width:100%}
+.flag-quote-text{font-size:.98rem;font-weight:700;line-height:1.55;color:#fff7d6;opacity:.12;text-shadow:0 0 0 rgba(255,224,130,0);transition:opacity .22s ease, text-shadow .22s ease, color .22s ease;word-break:break-word}
+.flag-quote-text.glow-mid{opacity:.62;text-shadow:0 0 10px rgba(255,214,102,.35)}
+.flag-quote-text.glow-full{opacity:1;color:#fffbe6;text-shadow:0 0 14px rgba(255,224,130,.75), 0 0 28px rgba(240,185,75,.45)}
+.flag-quote-sub{font-size:.76rem;color:var(--mute);margin-top:4px}
+.vajra-status{margin-top:8px;font-size:1.02rem;font-weight:700;letter-spacing:.01em;min-height:26px;color:var(--acc-2)}
+.vajra-status.done{color:#ffe07d;font-size:1.22rem;text-shadow:0 0 14px rgba(255,214,102,.65);animation:popDone .28s ease}
 @keyframes popDone{0%{transform:scale(.82);opacity:.4}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
 .vajra-counter{font-size:.78rem;color:var(--mute);margin-top:2px}
 
@@ -269,45 +284,30 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
 </div>
 
 <div class="modal-backdrop" id="vajra-modal" role="dialog" aria-modal="true">
-  <div class="modal-box" style="max-width:390px;background:radial-gradient(circle at 50% 35%, rgba(245,185,66,.16), rgba(21,18,16,.98) 72%)">
-    <div class="vajra-stage">
-      <svg class="vajra-svg" viewBox="0 0 300 205" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="goldVajra" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#fff4b8"/>
-            <stop offset="45%" stop-color="#f5ba42"/>
-            <stop offset="100%" stop-color="#b87614"/>
-          </linearGradient>
-          <radialGradient id="coreGlow" cx="50%" cy="56%" r="46%">
-            <stop offset="0%" stop-color="#ffe58f" stop-opacity="0.58"/>
-            <stop offset="100%" stop-color="#ffe58f" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
+  <div class="modal-box" style="max-width:400px;background:radial-gradient(circle at 50% 25%, rgba(45,104,196,.18), rgba(21,18,16,.98) 74%)">
+    <div class="flag-stage">
+      <div class="flag-scene">
+        <div class="flag-pole"></div>
+        <div class="flag-finial"></div>
+        <div class="flag-hoist-wrap" id="flag-hoist-wrap">
+          <svg class="thai-flag-svg" viewBox="0 0 180 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- แถบแดงบน-ล่าง (1/6), แถบขาว (1/6), แถบน้ำเงินตรงกลาง (2/6) -->
+            <rect x="0" y="0" width="180" height="20" fill="#d92b2b"/>
+            <rect x="0" y="20" width="180" height="20" fill="#f7f5f0"/>
+            <rect x="0" y="40" width="180" height="40" fill="#233c7c"/>
+            <rect x="0" y="80" width="180" height="20" fill="#f7f5f0"/>
+            <rect x="0" y="100" width="180" height="20" fill="#d92b2b"/>
+          </svg>
+        </div>
+      </div>
 
-        <!-- รัศมีวงกลมอ่อนด้านหลัง -->
-        <circle cx="150" cy="116" r="78" fill="url(#coreGlow)"/>
+      <div class="flag-quote-wrap">
+        <div class="flag-quote-text" id="flag-quote-display">“…”</div>
+        <div class="flag-quote-sub" id="flag-quote-author">กำลังสุ่มข้อความจากชีท Quotes…</div>
+      </div>
 
-        <!-- 19 เส้นสายฟ้า/รัศมี เรียงจากซ้ายวนไปขวา (-90° ถึง +90°) -->
-        <g id="vajra-rays-group"></g>
-
-        <!-- ตราวชิราวุธ (พระวชิราวุธ ร.6 ล้วน ไม่มีพานแว่นฟ้า) -->
-        <g fill="url(#goldVajra)" stroke="#5c3a08" stroke-width="1" stroke-linejoin="round">
-          <!-- ยอดแหลมบนและง่ามสายฟ้าบน -->
-          <path d="M150 54 L156 82 L150 98 L144 82 Z"/>
-          <path d="M144 95 C129 85, 125 69, 136 61 C133 74, 138 83, 147 90 Z"/>
-          <path d="M156 95 C171 85, 175 69, 164 61 C167 74, 162 83, 153 90 Z"/>
-          <!-- กลีบบัวรัดกลางด้ามวชิระ -->
-          <ellipse cx="150" cy="109" rx="13" ry="5"/>
-          <rect x="143" y="109" width="14" height="18" rx="3.5"/>
-          <ellipse cx="150" cy="127" rx="13" ry="5"/>
-          <!-- ง่ามสายฟ้าล่างและปลายแหลมล่าง -->
-          <path d="M150 182 L156 154 L150 138 L144 154 Z"/>
-          <path d="M144 141 C129 151, 125 167, 136 175 C133 162, 138 153, 147 146 Z"/>
-          <path d="M156 141 C171 151, 175 167, 164 175 C167 162, 162 153, 153 146 Z"/>
-        </g>
-      </svg>
-      <div class="vajra-status" id="vajra-status-text">กำลังบันทึกข้อมูล…</div>
-      <div class="vajra-counter num" id="vajra-counter-text">รัศมีสายฟ้า 0 / 19 เส้น</div>
+      <div class="vajra-status" id="vajra-status-text">กำลังเชิญธงขึ้นยอดเสาและบันทึกข้อมูล…</div>
+      <div class="vajra-counter num" id="vajra-counter-text">ระดับการเชิญธง 0%</div>
     </div>
   </div>
 </div>
@@ -329,6 +329,7 @@ const NAV_ITEMS=[
   {id:'event',icon:'★',label:'วันสำคัญ'},
   {id:'link',icon:'⌘',label:'คลังลิงก์'},
   {id:'health',icon:'♥',label:'สุขภาพ'},
+  {id:'quote',icon:'❝',label:'ชีทคำคม/ข้อความ'},
   {id:'gemini',icon:'✦',label:'Gemini AI'},
   {id:'settings',icon:'⚙',label:'ตั้งค่า'}
 ];
@@ -345,7 +346,7 @@ try{cfg=JSON.parse(localStorage.getItem(LS_CFG)||'{}')}catch(e){}
 try{pref={...pref,...JSON.parse(localStorage.getItem(LS_PREF)||'{}')}}catch(e){}
 if(pref.geminiModel==='gemini-2.5-flash')pref.geminiModel='gemini-3.5-flash-lite';
 
-let data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}}};
+let data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],quotes:[],market:{usdThb:34,prices:{}}};
 let tab=(cfg.url&&cfg.key)?(pref.tab||'overview'):'settings';
 let serverToday=ymd(new Date());
 let slip=null;
@@ -384,7 +385,7 @@ async function reload(showMsg=false){
   if(!cfg.url||!cfg.key){updateConnBadge(false);render();return}
   try{
     const j=await api('list');
-    data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}},...j};
+    data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],quotes:[],market:{usdThb:34,prices:{}},...j};
     serverToday=j.today||serverToday;
     updateConnBadge(true);
     render();
@@ -1725,39 +1726,62 @@ async function testLine(){
 }
 
 
-/* ===== สร้างเส้นสายฟ้า 19 เส้น (ซ้ายวนไปขวา) + หน้าต่างยืนยันทุกโมดูล + อนิเมชั่นตราวชิราวุธ ===== */
+/* ===== ชีทคำคม/ข้อความ + หน้าต่างยืนยันทุกโมดูล + อนิเมชั่นเชิญธงชาติไทยขึ้นยอดเสาพร้อมตัวหนังสือสว่างขึ้น ===== */
 let pendingSaveTask=null;
 
-function initVajraRays(){
-  const g=document.getElementById('vajra-rays-group');
-  if(!g||g.children.length>0)return;
-  const cx=150, cy=118;
-  const rInner=34, rOuter=92;
-  const total=19;
-  for(let i=0;i<total;i++){
-    // มุมจาก -90° (ซ้ายสุด) วนผ่าน 0° (ด้านบนตรง) ไป +90° (ขวาสุด)
-    const deg=-90+(180/(total-1))*i;
-    const rad=(deg-90)*Math.PI/180;
-    const perp=rad+Math.PI/2;
-    // สร้างเส้นหยักสายฟ้า 4 ช่วงจากจุดศูนย์กลางออกไปยังปลายรัศมี
-    const p1x=cx+Math.cos(rad)*rInner;
-    const p1y=cy+Math.sin(rad)*rInner;
-    const r2=rInner+(rOuter-rInner)*0.36;
-    const r3=rInner+(rOuter-rInner)*0.68;
-    const jag=(i%2===0?1:-1)*3.6;
-    const p2x=cx+Math.cos(rad)*r2+Math.cos(perp)*jag;
-    const p2y=cy+Math.sin(rad)*r2+Math.sin(perp)*jag;
-    const p3x=cx+Math.cos(rad)*r3-Math.cos(perp)*jag;
-    const p3y=cy+Math.sin(rad)*r3-Math.sin(perp)*jag;
-    const p4x=cx+Math.cos(rad)*rOuter;
-    const p4y=cy+Math.sin(rad)*rOuter;
+function viewQuote(){
+  const list=[...(data.quotes||[])].reverse();
+  return `<div class="bento-2">
+    <div class="card">
+      <b>กรอกคำ / ข้อความลงชีทใหม่ (Quotes)</b>
+      <div class="hint">ระบบจะสร้างชีท <code>Quotes</code> ใน Google Sheets ให้อัตโนมัติ และสุ่มคำขึ้นมาแสดงพร้อมสว่างขึ้นตอนเชิญธงชาติไทย</div>
+      <label>คำ / ข้อความที่ต้องการให้สุ่ม</label>
+      <textarea id="q-text" placeholder="เช่น ชาติ ศาสนา พระมหากษัตริย์ หรือ ตั้งใจทำงานวันนี้ให้ดีที่สุด"></textarea>
+      <label>ผู้แต่ง / ที่มา (ไม่บังคับ)</label>
+      <input id="q-author" placeholder="เช่น บทกลอน / คติประจำใจ">
+      <button class="btn" onclick="addQuote()">บันทึกลงชีท Quotes</button>
+    </div>
+    <div>
+      <div class="card-title"><span>ข้อความทั้งหมดในชีท Quotes (${list.length})</span></div>
+      ${list.length ? list.map(q=>`<div class="card item">
+        <h3>“${esc(q.text)}” <span class="tag">${esc(q.id)}</span></h3>
+        ${q.author?`<div class="meta">— ${esc(q.author)}</div>`:''}
+        <div class="acts"><button class="btn ghost danger" onclick="del('quote','${q.id}')">ลบ</button></div>
+      </div>`).join('') : '<div class="card empty">ยังไม่มีคำในชีท Quotes — กรอกด้านซ้ายเพื่อเพิ่มได้เลยครับ (ระหว่างนี้ระบบจะสุ่มข้อความสำรองให้)</div>'}
+    </div>
+  </div>`;
+}
 
-    const poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-    poly.setAttribute('points',`${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)} ${p3x.toFixed(1)},${p3y.toFixed(1)} ${p4x.toFixed(1)},${p4y.toFixed(1)}`);
-    poly.setAttribute('class','v-ray');
-    poly.setAttribute('id','v-ray-'+(i+1));
-    g.appendChild(poly);
+async function addQuote(){
+  const text=$('#q-text').value.trim();
+  if(!text)return toast('กรอกคำหรือข้อความก่อนครับ');
+  const author=$('#q-author').value.trim();
+  openConfirmModal({
+    title:'ยืนยันบันทึกลงชีท Quotes',
+    moduleName:'ชีทคำคม/ข้อความ',
+    rows:[
+      ['ข้อความ',`“${text}”`],
+      ...(author?[['ผู้แต่ง/ที่มา',author]]:[])
+    ],
+    onConfirm:()=>save('quote',{text,author})
+  });
+}
+
+function pickRandomQuoteForFlag(){
+  const pool=(data.quotes||[]).filter(q=>q&&String(q.text||'').trim());
+  if(pool.length){
+    const chosen=pool[Math.floor(Math.random()*pool.length)];
+    return {
+      text:String(chosen.text).trim(),
+      sub:chosen.author?`สุ่มจากชีท Quotes (${chosen.id}) · ${chosen.author}`:`สุ่มจากชีท Quotes (${chosen.id})`
+    };
   }
+  const fallback=[
+    {text:'ชาติ ศาสนา พระมหากษัตริย์',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'},
+    {text:'รวมเลือดเนื้อชาติเชื้อไทย',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'},
+    {text:'สามัคคีคือพลังแห่งความก้าวหน้า',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'}
+  ];
+  return fallback[Math.floor(Math.random()*fallback.length)];
 }
 
 function openConfirmModal({title,moduleName,rows,onConfirm}){
@@ -1783,25 +1807,34 @@ async function confirmSaveProceed(){
 }
 
 async function runWithVajraLoader(asyncWorkFn){
-  initVajraRays();
   const modal=$('#vajra-modal');
+  const hoistEl=$('#flag-hoist-wrap');
+  const quoteEl=$('#flag-quote-display');
+  const authorEl=$('#flag-quote-author');
   const statusEl=$('#vajra-status-text');
   const countEl=$('#vajra-counter-text');
-  for(let i=1;i<=19;i++){
-    const el=document.getElementById('v-ray-'+i);
-    if(el)el.setAttribute('class','v-ray');
-  }
+
+  const picked=pickRandomQuoteForFlag();
+  quoteEl.textContent=`“${picked.text}”`;
+  quoteEl.className='flag-quote-text';
+  quoteEl.style.opacity='0.1';
+  quoteEl.style.textShadow='0 0 0 rgba(255,224,130,0)';
+  authorEl.textContent=picked.sub;
+
+  // ระยะเลื่อนธงจากล่างเสาขึ้นสู่ยอดเสา (px)
+  const maxLiftPx=74;
+  hoistEl.style.transform='translateY(0px)';
   statusEl.className='vajra-status';
-  statusEl.textContent='กำลังบันทึกข้อมูล…';
-  countEl.textContent='รัศมีสายฟ้า 0 / 19 เส้น';
+  statusEl.textContent='กำลังเชิญธงชาติไทยขึ้นยอดเสา…';
+  countEl.textContent='ระดับการเชิญธง 0%';
   modal.classList.add('open');
 
-  let cur=0;
+  let step=0;
+  const totalSteps=20;
   let apiFinished=false;
   let apiError=null;
   let apiResult=null;
 
-  // เรียก API จริงควบคู่ไปกับการไล่เส้นสายฟ้า
   const workPromise=(async()=>{
     try{
       apiResult=await asyncWorkFn();
@@ -1814,17 +1847,23 @@ async function runWithVajraLoader(asyncWorkFn){
 
   await new Promise(resolve=>{
     const timer=setInterval(()=>{
-      // ไล่ทีละเส้นจาก 1 ถึง 18 ระหว่างรอ API; ถ้า API เสร็จแล้วให้เร่งขึ้นจนครบเส้นที่ 19
-      if(cur<18){
-        cur++;
-        const r=document.getElementById('v-ray-'+cur);
-        if(r)r.setAttribute('class','v-ray lit');
-        countEl.textContent=`รัศมีสายฟ้า ${cur} / 19 เส้น`;
+      if(step<totalSteps-1){
+        step++;
+        const ratio=step/totalSteps;
+        const lift=-(ratio*maxLiftPx);
+        hoistEl.style.transform=`translateY(${lift.toFixed(1)}px)`;
+        const op=Math.min(1,0.12+ratio*0.88);
+        const glowPx=(ratio*20).toFixed(1);
+        quoteEl.style.opacity=op.toFixed(2);
+        quoteEl.style.textShadow=`0 0 ${glowPx}px rgba(255,224,130,${(ratio*0.75).toFixed(2)})`;
+        countEl.textContent=`ระดับการเชิญธง ${Math.round(ratio*100)}%`;
       }else if(apiFinished){
-        cur=19;
-        const r19=document.getElementById('v-ray-19');
-        if(r19)r19.setAttribute('class','v-ray lit-19');
-        countEl.textContent='รัศมีสายฟ้า 19 / 19 เส้น';
+        step=totalSteps;
+        hoistEl.style.transform=`translateY(-${maxLiftPx}px)`;
+        quoteEl.className='flag-quote-text glow-full';
+        quoteEl.style.opacity='1';
+        quoteEl.style.textShadow='0 0 16px rgba(255,224,130,.85), 0 0 32px rgba(240,185,75,.5)';
+        countEl.textContent='เชิญธงขึ้นยอดเสาแล้ว 100%';
         if(!apiError){
           statusEl.className='vajra-status done';
           statusEl.textContent='เสร็จสิ้น';
@@ -1835,9 +1874,9 @@ async function runWithVajraLoader(asyncWorkFn){
         setTimeout(()=>{
           modal.classList.remove('open');
           resolve();
-        },apiError?450:820);
+        },apiError?450:880);
       }
-    },apiFinished?45:85);
+    },apiFinished?45:80);
   });
 
   await workPromise;
@@ -1901,6 +1940,7 @@ function render(){
     event:['วันสำคัญ (Events)','นัดหมาย สถานที่ ชุดที่ใส่ และเวลา'],
     link:['คลังลิงก์และเอกสารสำคัญ','รวบรวมลิงก์ที่ใช้บ่อย ค้นหาได้ทันที'],
     health:['บันทึกสุขภาพและการพักผ่อน','บันทึกชั่วโมงนอน อาการ และยาที่ใช้'],
+    quote:['ชีทคำคม / ข้อความ (Quotes)','กรอกคำลงชีทใหม่และสุ่มข้อความให้สว่างขึ้นตอนเชิญธงชาติไทย'],
     gemini:['Gemini AI Assistant','ผู้ช่วยวิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล และข้อมูลทั้งหมด'],
     settings:['ตั้งค่า (Settings)','เชื่อมต่อ API, LINE และ Gemini (gemini-3.5-flash-lite)']
   };
@@ -1919,6 +1959,7 @@ function render(){
     event:viewEvent,
     link:viewLink,
     health:viewHealth,
+    quote:viewQuote,
     gemini:viewGemini,
     settings:viewSettings
   };
