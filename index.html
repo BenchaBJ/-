@@ -1,1401 +1,1196 @@
-<!doctype html>
-<html lang="th">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เลขาส่วนตัว · Bento Workspace + Gemini</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#0e0c0b;
-  --panel:#151210;
-  --card:#1b1715;
-  --card-2:#231e1b;
-  --ink:#f5efe8;
-  --mute:#a69b91;
-  --line:#2d2622;
-  --acc:#e06d53;
-  --acc-2:#f09a59;
-  --acc-ink:#190c08;
-  --ok:#48b87a;
-  --ok-bg:rgba(72,184,122,.14);
-  --warn:#f06d5e;
-  --warn-bg:rgba(240,109,94,.16);
-  --chip:#28221e;
-  --ring-track:#2d2622;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans','Noto Sans Thai',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
-.num{font-variant-numeric:tabular-nums}
+/**
+ * เลขาส่วนตัว + Google Sheets + พอร์ตหุ้นอเมริกา + ปันผล (Dividends) + กระเป๋า USD + AI Gemini (หลังบ้าน v5)
+ * - API ให้หน้าเว็บ (GitHub Pages / Web App) / Webhook ให้ LINE / Trigger แจ้งเตือนรายวัน & ตรวจปันผลอัตโนมัติ
+ * - โมดูล: งาน (Tasks), แลกเวร (Swaps), วันสำคัญ (Events), บัญชีไทย + OCR สลิป (Money),
+ *         พอร์ตหุ้นอเมริการายไม้ (Stocks + GOOGLEFINANCE), ปันผลหุ้นอเมริกา (Dividends + หักภาษี 15%),
+ *         กระเป๋าเงินดอลลาร์ต่างประเทศ (UsdWallet + ตัดยอดบัญชีไทยอัตโนมัติเวลาแลกเงิน),
+ *         ติดตามหนี้สิน + แนบ QR (Debts), คลังลิงก์ (Links), บันทึกสุขภาพ (Health), AI Gemini (gemini-3.5-flash-lite)
+ *
+ * หลังวางโค้ดนี้: เลือกฟังก์ชัน setup → Run 1 ครั้ง (อนุญาตสิทธิ์ใหม่) แล้ว Deploy เป็น version ใหม่
+ */
 
-/* App Shell */
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 8px}
-.brand-badge{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);display:grid;place-items:center;font-weight:700;font-size:1.05rem;box-shadow:0 6px 20px rgba(224,109,83,.25)}
-.brand-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
-.brand-sub{font-size:.74rem;color:var(--mute)}
-.nav-list{display:flex;flex-direction:column;gap:3px}
-.nav-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid transparent;background:transparent;color:var(--mute);padding:9px 11px;border-radius:12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left;transition:.16s}
-.nav-btn:hover{background:var(--card);color:var(--ink)}
-.nav-btn.on{background:linear-gradient(135deg,rgba(224,109,83,.2),rgba(240,154,89,.1));color:var(--ink);border-color:rgba(224,109,83,.42);font-weight:600}
-.nav-left{display:flex;align-items:center;gap:9px}
-.nav-cnt{font-size:.72rem;background:var(--chip);color:var(--mute);padding:2px 7px;border-radius:999px}
-.nav-btn.on .nav-cnt{background:var(--acc);color:var(--acc-ink);font-weight:700}
-.side-foot{margin-top:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.78rem;color:var(--mute)}
-.side-foot strong{color:var(--ink);display:block;margin-bottom:2px}
+const TZ = 'Asia/Bangkok';
+const TYPE2SHEET = {
+  task: 'Tasks',
+  swap: 'Swaps',
+  event: 'Events',
+  money: 'Money',
+  stock: 'Stocks',
+  dividend: 'Dividends',
+  usd: 'UsdWallet',
+  debt: 'Debts',
+  link: 'Links',
+  health: 'Health'
+};
 
-.main-area{min-width:0;padding:22px 26px 48px;max-width:1280px;width:100%;margin:0 auto}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.topbar h1{margin:0;font-size:1.45rem;font-weight:700;letter-spacing:-.02em}
-.topbar p{margin:2px 0 0;color:var(--mute);font-size:.86rem}
-.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+const SCHEMA = {
+  Tasks: { prefix: 'T', cols: ['id', 'title', 'assignedDate', 'dueDate', 'note', 'status', 'remindEvery', 'remindBefore', 'lastReminded', 'createdAt', 'doneAt', 'snoozeUntil'] },
+  Swaps: { prefix: 'S', cols: ['id', 'withWhom', 'direction', 'shiftDate', 'returnDate', 'note', 'status', 'remindEvery', 'remindBefore', 'lastReminded', 'createdAt', 'doneAt', 'myDone', 'theirDone', 'snoozeUntil'] },
+  Events: { prefix: 'E', cols: ['id', 'date', 'title', 'note', 'remindEvery', 'remindBefore', 'lastReminded', 'createdAt', 'outfit', 'place', 'startTime', 'endTime', 'snoozeUntil'] },
+  Money: { prefix: 'M', cols: ['id', 'date', 'type', 'category', 'title', 'amount', 'note', 'slipUrl', 'slipId', 'createdAt'] },
+  Stocks: { prefix: 'K', cols: ['id', 'ticker', 'side', 'shares', 'priceUsd', 'feeUsd', 'tradeDate', 'note', 'createdAt'] },
+  Dividends: { prefix: 'V', cols: ['id', 'ticker', 'payDate', 'grossUsd', 'taxWithheld', 'taxRate', 'netUsd', 'source', 'note', 'createdAt'] },
+  UsdWallet: { prefix: 'U', cols: ['id', 'date', 'type', 'amountUsd', 'thbAmount', 'fxRate', 'linkedMoneyId', 'note', 'createdAt'] },
+  Debts: { prefix: 'D', cols: ['id', 'direction', 'person', 'amount', 'paidAmount', 'dueDate', 'status', 'note', 'createdAt', 'qrUrl', 'qrId'] },
+  Links: { prefix: 'L', cols: ['id', 'title', 'url', 'category', 'tag', 'note', 'createdAt'] },
+  Health: { prefix: 'H', cols: ['id', 'date', 'sleepHours', 'mood', 'symptom', 'medication', 'note', 'createdAt'] }
+};
 
-/* Mobile Nav */
-.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(21,18,16,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px;z-index:20;overflow-x:auto;gap:4px}
-.mob-nav button{flex:0 0 auto;min-width:62px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.68rem;padding:6px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-.mob-nav button.on{color:var(--acc-2);font-weight:700;background:rgba(224,109,83,.14)}
+const DATE_COLS = ['assignedDate', 'dueDate', 'shiftDate', 'returnDate', 'date', 'lastReminded', 'snoozeUntil', 'tradeDate', 'payDate'];
+const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const MONTH_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 
-/* Bento Grids */
-.bento-2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
-.bento-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.bento-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:980px){
-  .bento-2,.bento-3{grid-template-columns:1fr}
-  .bento-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media (max-width:780px){
-  .app{grid-template-columns:1fr}
-  .sidebar{display:none}
-  .mob-nav{display:flex}
-  .main-area{padding:16px 14px 86px}
-  .bento-4{grid-template-columns:1fr 1fr}
-}
-
-/* Cards & KPIs */
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.98rem;margin-bottom:10px;flex-wrap:wrap}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:4px}
-.kpi.hero{background:linear-gradient(145deg,rgba(224,109,83,.18),rgba(240,154,89,.08));border-color:rgba(224,109,83,.45)}
-.kpi .k-lbl{font-size:.78rem;color:var(--mute)}
-.kpi .k-val{font-size:1.42rem;font-weight:700;letter-spacing:-.02em}
-.kpi .k-sub{font-size:.78rem;color:var(--mute)}
-
-/* Ring & Bars */
-.ring-wrap{display:flex;align-items:center;gap:16px}
-.ring{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;position:relative}
-.ring::before{content:"";width:56px;height:56px;border-radius:50%;background:var(--card);position:absolute}
-.ring span{position:relative;z-index:1;font-size:.9rem;font-weight:700}
-
-.bar-row{margin:8px 0}
-.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px;gap:8px}
-.bar-track{height:8px;border-radius:999px;background:var(--chip);overflow:hidden}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
-
-.vbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:124px;padding-top:12px}
-.vbar-col{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:5px}
-.vbar-pair{display:flex;align-items:flex-end;gap:3px;height:86px;width:100%;justify-content:center}
-.vbar{width:10px;border-radius:6px 6px 2px 2px;min-height:3px;transition:.25s}
-.vbar.inc-b{background:var(--ok)}
-.vbar.exp-b{background:linear-gradient(180deg,var(--acc-2),var(--acc))}
-.vbar-lbl{font-size:.72rem;color:var(--mute)}
-
-/* Gemini Box */
-.ai-box{background:linear-gradient(145deg,rgba(224,109,83,.11),rgba(240,154,89,.05));border:1px solid rgba(224,109,83,.35);border-radius:18px;padding:16px;margin-bottom:14px}
-.ai-reply{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.9rem;white-space:pre-line;line-height:1.6}
-.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-
-/* Forms */
-label{display:block;font-size:.82rem;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 11px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--acc)}
-textarea{min-height:58px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:520px){.row{grid-template-columns:1fr}}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips label,.chk{display:flex;align-items:center;gap:6px;margin:0;background:var(--chip);color:var(--ink);padding:6px 11px;border-radius:999px;font-size:.82rem;cursor:pointer;border:1px solid transparent}
-.chips input,.chk input{width:auto;accent-color:var(--acc)}
-.chk{border-radius:11px;padding:8px 12px;font-size:.88rem}
-
-/* Buttons & Tags */
-.btn{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);border:0;border-radius:11px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;display:inline-flex;align-items:center;gap:6px}
-.btn.sm{margin-top:0;padding:7px 12px;font-size:.82rem;border-radius:9px}
-.btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:500;margin:0;padding:6px 11px;font-size:.82rem}
-.btn.ghost.danger{color:var(--warn);background:var(--warn-bg);border-color:transparent}
-
-.item h3{margin:0;font-size:.98rem;font-weight:600}
-.meta{font-size:.83rem;color:var(--mute)}
-.tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);margin-left:6px;vertical-align:middle}
-.tag.late{background:var(--warn-bg);color:var(--warn)}
-.tag.buy,.tag.ok{background:var(--ok-bg);color:var(--ok)}
-.tag.sell{background:var(--warn-bg);color:var(--warn)}
-.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.ticks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.empty{color:var(--mute);text-align:center;padding:22px 10px;font-size:.88rem}
-.sub{font-size:.78rem;color:var(--mute);margin-top:4px}
-.hint{font-size:.78rem;color:var(--mute);margin:4px 0 0}
-details summary{cursor:pointer;color:var(--mute);margin:10px 0;font-size:.88rem}
-code{background:var(--chip);padding:2px 6px;border-radius:6px;font-size:.8rem;color:var(--acc-2)}
-
-.seg{display:flex;gap:8px}
-.seg label{flex:1;justify-content:center;margin:0;padding:9px;border:1px solid var(--line);background:var(--panel);border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.9rem}
-.seg input{width:auto}
-.seg label.on{border-color:var(--acc);background:rgba(224,109,83,.15);font-weight:700}
-
-.inc{color:var(--ok)}
-.exp{color:var(--warn)}
-.money-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.money-amt{font-weight:700;white-space:nowrap;font-size:.98rem}
-.slipbox{border:1px dashed var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--panel)}
-.slipbox img{max-width:100%;max-height:200px;border-radius:10px;margin-top:8px}
-
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.85rem}
-th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mute);font-size:.76rem;font-weight:600}
-
-#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:600;font-size:.88rem}
-@media (min-width:781px){#toast{bottom:22px}}
-#toast.show{opacity:1}
-</style>
-</head>
-<body>
-<div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-badge">L</div>
-      <div>
-        <div class="brand-title">เลขาส่วนตัว</div>
-        <div class="brand-sub">Bento Workspace v5</div>
-      </div>
-    </div>
-    <nav class="nav-list" id="side-nav"></nav>
-    <div class="side-foot" id="side-status">
-      <strong>สถานะการเชื่อมต่อ</strong>
-      <span>กำลังตรวจสอบ...</span>
-    </div>
-  </aside>
-
-  <div class="main-area">
-    <div class="topbar">
-      <div>
-        <h1 id="page-title">ภาพรวม</h1>
-        <p id="page-sub">สรุปสินทรัพย์รวม เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และชีวิตประจำวัน</p>
-      </div>
-      <div class="top-actions">
-        <button class="btn ghost sm num" id="fx-toggle" onclick="toggleFx()">สกุลหุ้น: USD + THB</button>
-        <button class="btn ghost sm" onclick="reload(true)">↻ ซิงค์ข้อมูล</button>
-      </div>
-    </div>
-    <main id="main"></main>
-  </div>
-</div>
-
-<nav class="mob-nav" id="mob-nav"></nav>
-<div id="toast"></div>
-
-<script>
-const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const EXP_CATS=['อาหาร','เดินทาง','ของใช้ในบ้าน','ค่าที่พัก/เช่า','ค่าน้ำ-ไฟ-เน็ต-โทรศัพท์','สุขภาพ','ช้อปปิ้ง','บันเทิง','ครอบครัว','การศึกษา','แลกเงินต่างประเทศ','อื่น ๆ'];
-const INC_CATS=['เงินเดือน','รายได้เสริม','ได้รับโอน','อื่น ๆ'];
-const NAV_ITEMS=[
-  {id:'overview',icon:'◈',label:'ภาพรวม'},
-  {id:'stock',icon:'↗',label:'หุ้น & ปันผล US'},
-  {id:'usd',icon:'$',label:'เงินดอล (USD)'},
-  {id:'money',icon:'฿',label:'บัญชีไทย'},
-  {id:'debt',icon:'⇄',label:'หนี้สิน/ยืม'},
-  {id:'task',icon:'✓',label:'งาน'},
-  {id:'swap',icon:'↻',label:'แลกเวร'},
-  {id:'event',icon:'★',label:'วันสำคัญ'},
-  {id:'link',icon:'⌘',label:'คลังลิงก์'},
-  {id:'health',icon:'♥',label:'สุขภาพ'},
-  {id:'gemini',icon:'✦',label:'Gemini AI'},
-  {id:'settings',icon:'⚙',label:'ตั้งค่า'}
-];
-
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-/* ===== ยึดการตั้งค่าตามเครื่อง (localStorage) ===== */
-const LS_CFG='sec_v5_cfg';
-const LS_PREF='sec_v5_pref';
-let cfg={};
-let pref={tab:'overview',showThb:true,geminiKey:'',geminiModel:'gemini-3.5-flash-lite'};
-try{cfg=JSON.parse(localStorage.getItem(LS_CFG)||'{}')}catch(e){}
-try{pref={...pref,...JSON.parse(localStorage.getItem(LS_PREF)||'{}')}}catch(e){}
-if(pref.geminiModel==='gemini-2.5-flash')pref.geminiModel='gemini-3.5-flash-lite';
-
-let data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}}};
-let tab=(cfg.url&&cfg.key)?(pref.tab||'overview'):'settings';
-let serverToday=ymd(new Date());
-let slip=null;
-let monthSel=serverToday.slice(0,7);
-let moneyType='expense';
-let stockSide='buy';
-let usdType='exchange';
-let debtDir='owe_me';
-let debtQr=null;
-let settings={};
-let aiLastReply='';
-let aiBusy=false;
-
-function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(pref))}
-function ymd(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
-function dnum(s){const a=String(s||'').slice(0,10).split('-');if(a.length<3)return 0;return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5}
-function diff(a,b){return Math.round(dnum(a)-dnum(b))}
-function fmt(s){if(!s||!/^\d{4}-\d{2}-\d{2}/.test(s))return s||'-';const a=s.slice(0,10).split('-');return (+a[2])+' '+MONTHS[+a[1]-1]}
-function rel(l){return l<0?`เลยกำหนด ${-l} วัน`:l===0?'วันนี้':l===1?'พรุ่งนี้':`อีก ${l} วัน`}
-function baht(n){const num=Number(n||0);const s=Math.abs(num).toFixed(2).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (num<0?'-฿':'฿')+(s[1]==='00'?s[0]:s.join('.'))}
-function usd(n){const num=Number(n||0);const abs=Math.abs(num).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');return (num<0?'-':'')+'$'+abs}
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2600)}
-function toggleFx(){pref.showThb=!pref.showThb;savePref();$('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';render()}
-
-/* ===== API ===== */
-async function api(action,payload={}){
-  if(!cfg.url||!cfg.key)throw new Error('ยังไม่ได้ตั้งค่า URL/รหัสผ่านของเครื่องนี้');
-  const res=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,action,...payload})});
-  const j=await res.json();
-  if(!j.ok&&action!=='testLine')throw new Error(j.error||'เกิดข้อผิดพลาด');
-  return j;
-}
-async function reload(showMsg=false){
-  if(!cfg.url||!cfg.key){updateConnBadge(false);render();return}
-  try{
-    const j=await api('list');
-    data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],market:{usdThb:34,prices:{}},...j};
-    serverToday=j.today||serverToday;
-    updateConnBadge(true);
-    render();
-    if(showMsg)toast('ซิงค์ข้อมูลเรียบร้อย');
-  }catch(e){
-    updateConnBadge(false);
-    toast(e.message);
-  }
-}
-function updateConnBadge(ok){
-  const el=$('#side-status');
-  if(!el)return;
-  if(!cfg.url||!cfg.key){
-    el.innerHTML='<strong>เครื่องนี้ยังไม่เชื่อมต่อ</strong><span>ไปที่เมนูตั้งค่าเพื่อกรอก URL & API Key</span>';
-  }else if(ok){
-    el.innerHTML=`<strong>เชื่อมต่อสำเร็จ (เครื่องนี้)</strong><span class="num">เรท USD/THB: ฿${Number(data.market?.usdThb||34).toFixed(2)}</span>`;
-  }else{
-    el.innerHTML='<strong>การเชื่อมต่อขัดข้อง</strong><span>ตรวจสอบ URL หรือรหัสผ่านในตั้งค่า</span>';
-  }
-}
-
-/* ===== คำนวณพอร์ตหุ้นอเมริกา + ปันผล + กระเป๋าเงินทุกสกุล ===== */
-function computeWealth(){
-  const lots=[...(data.stocks||[])].sort((a,b)=>(a.tradeDate||'').localeCompare(b.tradeDate||'')||a.id.localeCompare(b.id));
-  const fx=Number(data.market?.usdThb||34)||34;
-  const prices=data.market?.prices||{};
-  const posMap={};
-  let realizedUsd=0;
-
-  lots.forEach(lot=>{
-    const sym=String(lot.ticker||'').toUpperCase();
-    const sh=Number(lot.shares)||0;
-    const px=Number(lot.priceUsd)||0;
-    const fee=Number(lot.feeUsd)||0;
-    if(!sym||sh<=0)return;
-    if(!posMap[sym])posMap[sym]={ticker:sym,shares:0,costUsd:0,divGrossUsd:0,divNetUsd:0,lots:[]};
-    const p=posMap[sym];
-    if(lot.side==='sell'){
-      const avgCost=p.shares>0?(p.costUsd/p.shares):px;
-      const sellQty=Math.min(sh,p.shares);
-      realizedUsd+=(px-avgCost)*sellQty-fee;
-      p.shares=Math.max(0,p.shares-sh);
-      p.costUsd=Math.max(0,p.costUsd-avgCost*sellQty);
-    }else{
-      p.shares+=sh;
-      p.costUsd+=(sh*px)+fee;
-    }
-    p.lots.push(lot);
+/* ---------- ติดตั้งครั้งแรก / อัปเกรด ---------- */
+function setup() {
+  Object.keys(SCHEMA).forEach(function (n) {
+    const sh = getSheet_(n);
+    sh.getRange(1, 1, sh.getMaxRows(), SCHEMA[n].cols.length).setNumberFormat('@');
   });
+  getMarketSheet_();
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('API_KEY')) p.setProperty('API_KEY', Utilities.getUuid().replace(/-/g, '').slice(0, 10));
+  if (!p.getProperty('HOUR')) p.setProperty('HOUR', '8');
+  if (!p.getProperty('GEMINI_MODEL') || p.getProperty('GEMINI_MODEL') === 'gemini-2.5-flash') {
+    p.setProperty('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+  }
+  installTrigger_(Number(p.getProperty('HOUR')));
+  Logger.log('รหัสผ่านของคุณ (API_KEY) = ' + p.getProperty('API_KEY'));
+  Logger.log('GEMINI_MODEL = ' + p.getProperty('GEMINI_MODEL'));
+}
 
-  // รวมปันผลรายตัว
-  const divByTicker={};
-  let totalDivGrossUsd=0;
-  let totalDivNetUsd=0;
-  (data.dividends||[]).forEach(d=>{
-    const sym=String(d.ticker||'').toUpperCase();
-    const g=Number(d.grossUsd)||0;
-    const n=Number(d.netUsd)||0;
-    totalDivGrossUsd+=g;
-    totalDivNetUsd+=n;
-    if(!divByTicker[sym])divByTicker[sym]={grossUsd:0,netUsd:0,count:0};
-    divByTicker[sym].grossUsd+=g;
-    divByTicker[sym].netUsd+=n;
-    divByTicker[sym].count+=1;
-    if(posMap[sym]){
-      posMap[sym].divGrossUsd+=g;
-      posMap[sym].divNetUsd+=n;
+function installTrigger_(hour) {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'dailyReminder' || t.getHandlerFunction() === 'autoCheckUsDividends') {
+      ScriptApp.deleteTrigger(t);
     }
   });
-
-  const holdings=Object.values(posMap).filter(p=>p.shares>1e-9).map(p=>{
-    const curPrice=Number(prices[p.ticker])||(p.costUsd/p.shares);
-    const marketUsd=p.shares*curPrice;
-    const avgUsd=p.costUsd/p.shares;
-    const pnlUsd=marketUsd-p.costUsd;
-    const pnlPct=p.costUsd>0?(pnlUsd/p.costUsd)*100:0;
-    const totalReturnUsd=pnlUsd+p.divNetUsd;
-    return {...p,curPrice,avgUsd,marketUsd,pnlUsd,pnlPct,totalReturnUsd,marketThb:marketUsd*fx,costThb:p.costUsd*fx,pnlThb:pnlUsd*fx};
-  }).sort((a,b)=>b.marketUsd-a.marketUsd);
-
-  const totalCostUsd=holdings.reduce((s,h)=>s+h.costUsd,0);
-  const totalMarketUsd=holdings.reduce((s,h)=>s+h.marketUsd,0);
-  const totalPnlUsd=totalMarketUsd-totalCostUsd;
-  const totalPnlPct=totalCostUsd>0?(totalPnlUsd/totalCostUsd)*100:0;
-
-  // เงินไทยสุทธิทั้งหมด (ไม่รวมเงินดอลลาร์ต่างประเทศ)
-  let thaiInc=0,thaiExp=0;
-  (data.money||[]).forEach(r=>{
-    const a=parseFloat(r.amount)||0;
-    if(r.type==='income')thaiInc+=a;else thaiExp+=a;
-  });
-  const thaiCashThb=thaiInc-thaiExp;
-
-  // เงินดอลลาร์ต่างประเทศ (USD Wallet)
-  const usdBalance= (data.usdWallet||[]).reduce((s,u)=>{
-    const a=Number(u.amountUsd)||0;
-    return u.type==='withdraw'?s-a:s+a;
-  },0);
-  const usdBalanceThb=usdBalance*fx;
-  const stockMarketThb=totalMarketUsd*fx;
-
-  // รวมสินทรัพย์ทุกก้อน (เงินไทย + เงินดอลต่างประเทศแปลงเป็นบาท + มูลค่าหุ้นอเมริกาตามราคาตลาด)
-  const grandTotalThb=thaiCashThb+usdBalanceThb+stockMarketThb;
-
-  return {
-    holdings,
-    lots:[...(data.stocks||[])].sort((a,b)=>(b.tradeDate||'').localeCompare(a.tradeDate||'')||b.id.localeCompare(a.id)),
-    dividends:[...(data.dividends||[])].sort((a,b)=>(b.payDate||'').localeCompare(a.payDate||'')||b.id.localeCompare(a.id)),
-    divByTicker,
-    fx,
-    totalCostUsd,
-    totalMarketUsd,
-    totalPnlUsd,
-    totalPnlPct,
-    totalDivGrossUsd,
-    totalDivNetUsd,
-    realizedUsd,
-    thaiCashThb,
-    usdBalance,
-    usdBalanceThb,
-    stockMarketThb,
-    grandTotalThb
-  };
+  ScriptApp.newTrigger('dailyReminder').timeBased().everyDays(1).atHour(hour).create();
+  ScriptApp.newTrigger('autoCheckUsDividends').timeBased().everyDays(1).atHour((hour + 1) % 24).create();
 }
-function fmtStockVal(u,t){
-  return pref.showThb?`<span class="num">${usd(u)}</span> <span class="meta num">(${baht(t)})</span>`:`<span class="num">${usd(u)}</span>`;
-}
-function pnlStr(n){return (n>=0?'+':'')+usd(n)}
 
-/* ===== ผู้ช่วย AI Gemini บนหน้าเว็บ ===== */
-async function runGeminiPrompt(customPrompt, extraContext=''){
-  const inputEl=$('#ai-prompt');
-  const promptText=String(customPrompt ?? (inputEl ? inputEl.value : '')).trim();
-  if(!promptText)return toast('พิมพ์คำถามให้ Gemini ก่อนครับ');
-  if(aiBusy)return;
-  aiBusy=true;
-  render();
-  try{
-    const res=await api('askGemini',{
-      prompt:promptText,
-      context:extraContext,
-      geminiKey:pref.geminiKey||'',
-      geminiModel:pref.geminiModel||'gemini-3.5-flash-lite'
+/* ---------- Sheet helpers ---------- */
+function getSheet_(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cols = SCHEMA[name].cols;
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getMaxColumns() < cols.length) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), cols.length - sh.getMaxColumns());
+  }
+  if (sh.getLastRow() === 0 || sh.getLastColumn() < cols.length) {
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), cols.length).setNumberFormat('@');
+  }
+  return sh;
+}
+
+function getMarketSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('_Market');
+  if (!sh) {
+    sh = ss.insertSheet('_Market');
+    sh.hideSheet();
+  }
+  if (!sh.getRange('A1').getValue()) {
+    sh.getRange('A1:B1').setValues([['USDTHB', '=IFERROR(GOOGLEFINANCE("CURRENCY:USDTHB"), 34)']]);
+    sh.getRange('A2:C2').setValues([['Ticker', 'PriceFormula', 'Price']]);
+    sh.getRange('A2:C2').setFontWeight('bold');
+  }
+  return sh;
+}
+
+function fetchMarketData_(tickers) {
+  const sh = getMarketSheet_();
+  const p = PropertiesService.getScriptProperties();
+  let cachedPrices = {};
+  try { cachedPrices = JSON.parse(p.getProperty('STOCK_PRICE_CACHE') || '{}'); } catch (e) {}
+  let usdThb = Number(p.getProperty('USD_THB_CACHE') || '34') || 34;
+
+  sh.getRange('B1').setFormula('=IFERROR(GOOGLEFINANCE("CURRENCY:USDTHB"), ' + usdThb + ')');
+
+  const uniq = Array.from(new Set((tickers || []).map(function (t) {
+    return String(t || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+  }).filter(Boolean)));
+
+  const lastRow = sh.getLastRow();
+  if (lastRow >= 3) {
+    sh.getRange(3, 1, lastRow - 2, 3).clearContent();
+  }
+
+  if (uniq.length) {
+    const rows = uniq.map(function (sym, idx) {
+      const r = idx + 3;
+      const fallback = Number(cachedPrices[sym] || 0);
+      const formula = '=IFERROR(GOOGLEFINANCE(A' + r + ',"price"),IFERROR(GOOGLEFINANCE("NASDAQ:"&A' + r + ',"price"),IFERROR(GOOGLEFINANCE("NYSE:"&A' + r + ',"price"),' + fallback + ')))';
+      return [sym, formula, formula];
     });
-    aiLastReply=res.reply||'';
-    toast('Gemini ตอบกลับแล้ว');
-  }catch(e){
-    aiLastReply='❌ '+e.message;
-    toast(e.message);
-  }finally{
-    aiBusy=false;
-    render();
+    sh.getRange(3, 1, rows.length, 3).setValues(rows);
+  }
+
+  SpreadsheetApp.flush();
+
+  const fxVal = Number(sh.getRange('B1').getValue());
+  if (fxVal > 0 && isFinite(fxVal)) {
+    usdThb = fxVal;
+    p.setProperty('USD_THB_CACHE', String(usdThb));
+  }
+
+  const prices = {};
+  uniq.forEach(function (sym, idx) {
+    const raw = sh.getRange(idx + 3, 3).getValue();
+    const num = Number(raw);
+    if (num > 0 && isFinite(num)) {
+      prices[sym] = num;
+      cachedPrices[sym] = num;
+    } else if (cachedPrices[sym]) {
+      prices[sym] = Number(cachedPrices[sym]);
+    } else {
+      prices[sym] = 0;
+    }
+  });
+
+  p.setProperty('STOCK_PRICE_CACHE', JSON.stringify(cachedPrices));
+  return { usdThb: usdThb, prices: prices };
+}
+
+function cellStr_(v, col, tz) {
+  if (v === null || v === undefined) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    const withTime = col === 'createdAt' || col === 'doneAt';
+    return Utilities.formatDate(v, tz, withTime ? 'yyyy-MM-dd HH:mm' : 'yyyy-MM-dd');
+  }
+  if (typeof v === 'number' && DATE_COLS.indexOf(col) >= 0 && v > 20000 && v < 80000) {
+    return Utilities.formatDate(new Date(Date.UTC(1899, 11, 30) + v * 86400000), 'UTC', 'yyyy-MM-dd');
+  }
+  return String(v);
+}
+
+function readAll_(name) {
+  const sh = getSheet_(name);
+  const values = sh.getDataRange().getValues();
+  if (!values || values.length < 2) return [];
+  const head = values[0];
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const out = [];
+  for (let i = 1; i < values.length; i++) {
+    const o = {};
+    head.forEach(function (h, j) { o[h] = cellStr_(values[i][j], h, tz); });
+    if (o.id) out.push(o);
+  }
+  return out;
+}
+
+function nextId_(prefix) {
+  const p = PropertiesService.getScriptProperties();
+  const k = 'CNT_' + prefix;
+  const n = Number(p.getProperty(k) || '0') + 1;
+  p.setProperty(k, String(n));
+  return prefix + n;
+}
+
+function insertRow_(sheetName, cleanData) {
+  const sc = SCHEMA[sheetName];
+  const id = nextId_(sc.prefix);
+  const row = sc.cols.map(function (c) {
+    if (c === 'id') return id;
+    if (c === 'createdAt') return nowStr_();
+    return cleanData[c] === undefined || cleanData[c] === null ? '' : String(cleanData[c]);
+  });
+  const sh = getSheet_(sheetName);
+  const rng = sh.getRange(sh.getLastRow() + 1, 1, 1, sc.cols.length);
+  rng.setNumberFormat('@');
+  rng.setValues([row]);
+  return id;
+}
+
+function addItem_(type, data) {
+  const name = TYPE2SHEET[type];
+  if (!name) throw new Error('ประเภทไม่ถูกต้อง');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const cleanData = Object.assign({}, data);
+
+    if (type === 'task' || type === 'swap') {
+      if (!cleanData.status) cleanData.status = 'open';
+    }
+
+    if (type === 'stock') {
+      cleanData.ticker = String(cleanData.ticker || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+      cleanData.side = cleanData.side === 'sell' ? 'sell' : 'buy';
+      if (!cleanData.ticker) throw new Error('กรอกตัวย่อหุ้น (Ticker) ก่อนครับ');
+      if (!(Number(cleanData.shares) > 0)) throw new Error('กรอกจำนวนหุ้นให้มากกว่า 0 ครับ');
+      if (!(Number(cleanData.priceUsd) > 0)) throw new Error('กรอกราคาต่อหุ้น (USD) ให้มากกว่า 0 ครับ');
+      if (!cleanData.tradeDate) cleanData.tradeDate = today_();
+      cleanData.status = '';
+    }
+
+    if (type === 'dividend') {
+      cleanData.ticker = String(cleanData.ticker || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+      if (!cleanData.ticker) throw new Error('กรอกตัวย่อหุ้น (Ticker) ก่อนครับ');
+      const gross = Number(cleanData.grossUsd) || 0;
+      if (!(gross > 0)) throw new Error('กรอกยอดปันผลก่อนหักภาษีให้มากกว่า 0 ครับ');
+      const withheld = String(cleanData.taxWithheld) === '1' || cleanData.taxWithheld === true ? '1' : '0';
+      const rate = Number(cleanData.taxRate) > 0 ? Number(cleanData.taxRate) : 15;
+      const net = withheld === '1' ? +(gross * (1 - rate / 100)).toFixed(4) : +gross.toFixed(4);
+      cleanData.payDate = cleanData.payDate || today_();
+      cleanData.grossUsd = String(gross);
+      cleanData.taxWithheld = withheld;
+      cleanData.taxRate = String(rate);
+      cleanData.netUsd = String(net);
+      cleanData.source = cleanData.source || 'manual';
+    }
+
+    if (type === 'usd') {
+      const uType = cleanData.type || 'exchange';
+      const amtUsd = Number(cleanData.amountUsd) || 0;
+      if (!(amtUsd > 0)) throw new Error('กรอกจำนวนเงิน USD ให้มากกว่า 0 ครับ');
+      const dateStr = cleanData.date || today_();
+      let thbAmt = Number(cleanData.thbAmount) || 0;
+      let fxRate = Number(cleanData.fxRate) || 0;
+      if (uType === 'exchange') {
+        if (thbAmt <= 0 && fxRate > 0) thbAmt = +(amtUsd * fxRate).toFixed(2);
+        if (fxRate <= 0 && thbAmt > 0) fxRate = +(thbAmt / amtUsd).toFixed(4);
+        if (!(thbAmt > 0)) throw new Error('กรอกยอดเงินบาทที่แลกไป หรืออัตราแลกเปลี่ยนด้วยครับ');
+        const userNote = String(cleanData.note || '').trim();
+        const label = 'แลกเงินจากไทยไปดอล (' + usd_(amtUsd) + (fxRate > 0 ? ' @' + fxRate.toFixed(2) : '') + ')' + (userNote ? ' · ' + userNote : '');
+        const moneyId = insertRow_('Money', {
+          date: dateStr,
+          type: 'expense',
+          category: 'แลกเงินต่างประเทศ',
+          title: label,
+          amount: String(thbAmt),
+          note: 'ตัดยอดอัตโนมัติจากการแลกเงินเข้า USD Wallet',
+          slipUrl: '',
+          slipId: ''
+        });
+        cleanData.linkedMoneyId = moneyId;
+        cleanData.note = 'แลกเงินจากไทยไปดอล' + (userNote ? ' · ' + userNote : '');
+      }
+      cleanData.date = dateStr;
+      cleanData.type = uType;
+      cleanData.amountUsd = String(amtUsd);
+      cleanData.thbAmount = thbAmt > 0 ? String(thbAmt) : '';
+      cleanData.fxRate = fxRate > 0 ? String(fxRate) : '';
+    }
+
+    if (type === 'debt') {
+      if (!cleanData.person) throw new Error('กรอกชื่อบุคคลก่อนครับ');
+      if (!(Number(cleanData.amount) > 0)) throw new Error('กรอกจำนวนเงินให้มากกว่า 0 ครับ');
+      const rawQr = String(cleanData.qrImage || '').trim();
+      if (rawQr) {
+        try {
+          const up = uploadQr_(rawQr, cleanData.qrMime || 'image/jpeg');
+          cleanData.qrUrl = up.qrUrl;
+          cleanData.qrId = up.qrId;
+        } catch (qrErr) {
+          Logger.log('Optional QR upload skipped/failed on add: ' + qrErr);
+        }
+      }
+      delete cleanData.qrImage;
+      delete cleanData.qrMime;
+      cleanData.qrUrl = cleanData.qrUrl ? String(cleanData.qrUrl).trim() : '';
+      cleanData.qrId = cleanData.qrId ? String(cleanData.qrId).trim() : '';
+      cleanData.direction = cleanData.direction === 'i_owe' ? 'i_owe' : 'owe_me';
+      cleanData.paidAmount = String(Number(cleanData.paidAmount) || 0);
+      cleanData.status = (Number(cleanData.paidAmount) >= Number(cleanData.amount)) ? 'done' : 'open';
+    }
+
+    if (type === 'link') {
+      if (!cleanData.title || !cleanData.url) throw new Error('กรอกชื่อลิงก์และ URL ก่อนครับ');
+      cleanData.category = cleanData.category || 'ทั่วไป';
+    }
+
+    if (type === 'health') {
+      cleanData.date = cleanData.date || today_();
+    }
+
+    return insertRow_(name, cleanData);
+  } finally {
+    lock.releaseLock();
   }
 }
 
-function viewGemini(){
-  const w=computeWealth();
-  const stockSummary=w.holdings.length
-    ? w.holdings.map(h=>`${h.ticker}: ${h.shares} หุ้น, ทุนเฉลี่ย ${usd(h.avgUsd)}, ราคาปัจจุบัน ${usd(h.curPrice)}, มูลค่า ${usd(h.marketUsd)}, กำไรราคา ${pnlStr(h.pnlUsd)}, ปันผลสุทธิ ${usd(h.divNetUsd)}`).join(' ; ')
-    : 'ยังไม่มีหุ้นถือครอง';
-  const debtSummary=data.debts.filter(d=>d.status!=='done').length
-    ? data.debts.filter(d=>d.status!=='done').map(d=>`${d.direction==='owe_me'?'รอรับจาก':'ต้องจ่ายให้'} ${d.person} ${baht((+d.amount||0)-(+d.paidAmount||0))}${d.qrUrl?' (มี QR)':''}`).join(' ; ')
-    : 'ไม่มีหนี้สินคงค้าง';
-
-  return `
-    <div class="ai-box">
-      <div class="card-title">
-        <span>✦ ผู้ช่วย AI Gemini (วิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล หนี้สิน และสุขภาพ)</span>
-        <span class="tag">${esc(pref.geminiModel||'gemini-3.5-flash-lite')}</span>
-      </div>
-      <div class="hint">แชตใน LINE ก็คุยกับ Gemini และพิมพ์คำสั่งจดหนี้ / คลังลิงก์ / สุขภาพ / ปันผล ได้เช่นกัน</div>
-
-      <div class="ai-chips">
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปภาพรวมสินทรัพย์ทั้งหมด (เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และหนี้สินคงค้าง) ให้หน่อย')">สรุปสินทรัพย์ & หนี้สิน</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยวิเคราะห์พอร์ตหุ้นอเมริกาและยอดปันผลของแต่ละตัวให้หน่อย', ${JSON.stringify('พอร์ตหุ้น: '+stockSummary+' | หนี้สิน: '+debtSummary)})">วิเคราะห์หุ้น & ปันผล</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปแนวโน้มการนอนและสุขภาพช่วงล่าสุด พร้อมคำแนะนำสั้นๆ')">สรุปสุขภาพและการนอน</button>
-      </div>
-
-      <label>พิมพ์คำถามถึง Gemini</label>
-      <textarea id="ai-prompt" placeholder="เช่น ใครยังติดเงินเราอยู่บ้าง หรือ หุ้นตัวไหนได้ปันผลรวมเยอะสุด?"></textarea>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="runGeminiPrompt()" ${aiBusy?'disabled':''}>${aiBusy?'⏳ กำลังคิด...':'✦ ส่งคำถามให้ Gemini'}</button>
-        ${aiLastReply?`<button class="btn ghost" style="margin-top:12px" onclick="aiLastReply='';render()">ล้างคำตอบ</button>`:''}
-      </div>
-
-      ${aiLastReply?`<div class="ai-reply">${esc(aiLastReply)}</div>`:''}
-    </div>
-  `;
+function findRow_(sh, id) {
+  const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  for (let i = 1; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 1;
+  return -1;
 }
 
-/* ===== ภาพรวม (Bento Overview + การ์ดรวมทุกเงิน) ===== */
-function viewOverview(){
-  const w=computeWealth();
-  const openTasks=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const openDebts=data.debts.filter(d=>d.status!=='done');
-  const debtRecv=openDebts.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const debtPay=openDebts.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const lastHealth=[...data.health].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+function updateItem_(type, id, patch) {
+  const name = TYPE2SHEET[type];
+  const sh = getSheet_(name);
+  const cols = SCHEMA[name].cols;
+  const r = findRow_(sh, id);
+  if (r < 0) throw new Error('ไม่พบรายการ ' + id);
+  const cur = sh.getRange(r, 1, 1, cols.length).getValues()[0];
+  const cleanPatch = Object.assign({}, patch);
 
-  return `
-    <div class="bento-4">
-      <div class="kpi hero">
-        <span class="k-lbl">รวมทุกเงินทั้งหมด (สุทธิ)</span>
-        <span class="k-val num">${baht(w.grandTotalThb)}</span>
-        <span class="k-sub num">เงินไทย + เงินดอล + หุ้น US (เรท ฿${w.fx.toFixed(2)})</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือ (ไม่รวมดอล)</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">หักยอดอัตโนมัติเมื่อแลกไป USD</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub num">≈ ${baht(w.usdBalanceThb)} (ไม่รวมในเงินไทย)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">พอร์ตหุ้น US (มูลค่าตลาด)</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)} · ปันผลสุทธิ ${usd(w.totalDivNetUsd)}</span>
-      </div>
-    </div>
-
-    <div class="bento-3">
-      <div class="kpi">
-        <span class="k-lbl">หนี้สิน / เงินยืมคงค้าง</span>
-        <span class="k-val num inc">รอรับ ${baht(debtRecv)}</span>
-        <span class="k-sub num exp">ต้องจ่ายคืน ${baht(debtPay)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">งานค้าง & คลังลิงก์</span>
-        <span class="k-val num">${openTasks.length} งาน</span>
-        <span class="k-sub">คลังลิงก์บันทึกไว้ ${data.links.length} รายการ</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">สุขภาพล่าสุด</span>
-        <span class="k-val num">${lastHealth?(lastHealth.sleepHours||'-')+' ชม.':'ยังไม่บันทึก'}</span>
-        <span class="k-sub">${lastHealth?fmt(lastHealth.date)+' · '+(lastHealth.symptom||'ปกติ'):'บันทึกการนอน/อาการได้ในเมนูสุขภาพ'}</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>พอร์ตหุ้นอเมริกา & ปันผลรายตัว</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ เช็กปันผลใหม่</button>
-          <button class="btn ghost sm" onclick="refreshStockPrices()">↻ อัปเดตราคา</button>
-          <button class="btn ghost sm" onclick="go('stock')">จัดการหุ้น & ปันผล →</button>
-        </div>
-      </div>
-      ${w.holdings.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Ticker</th><th>หุ้น</th><th>ทุนเฉลี่ย</th><th>ราคาปัจจุบัน</th><th>มูลค่าตลาด</th><th>กำไรราคา</th><th>ปันผลสุทธิสะสม</th></tr></thead>
-            <tbody>
-              ${w.holdings.map(h=>`<tr>
-                <td><strong>${esc(h.ticker)}</strong></td>
-                <td class="num">${h.shares}</td>
-                <td class="num">${usd(h.avgUsd)}</td>
-                <td class="num">${usd(h.curPrice)}</td>
-                <td>${fmtStockVal(h.marketUsd,h.marketThb)}</td>
-                <td class="num ${h.pnlUsd>=0?'inc':'exp'}">${pnlStr(h.pnlUsd)} (${h.pnlPct>=0?'+':''}${h.pnlPct.toFixed(1)}%)</td>
-                <td class="num inc">${usd(h.divNetUsd)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีหุ้นอเมริกาที่ถือครอง กดไปที่เมนู "หุ้น & ปันผล US" เพื่อบันทึกรายไม้ซื้อได้เลยครับ</div>'}
-    </div>
-  `;
-}
-
-/* ===== หุ้นอเมริกา + ระบบปันผล (กรอกในอดีต + ดึงอัตโนมัติ + ติ๊กหักภาษี 15%) ===== */
-function viewStock(){
-  const w=computeWealth();
-  return `
-    <div class="bento-4">
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าพอร์ตปัจจุบัน</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num">${baht(w.stockMarketThb)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">กำไร/ขาดทุนจากราคา</span>
-        <span class="k-val num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${w.totalPnlPct>=0?'+':''}${w.totalPnlPct.toFixed(2)}%</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสะสม (ก่อนหักภาษี)</span>
-        <span class="k-val num">${usd(w.totalDivGrossUsd)}</span>
-        <span class="k-sub num">รวม ${w.dividends.length} งวด</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสุทธิหลังหักภาษี</span>
-        <span class="k-val num inc">${usd(w.totalDivNetUsd)}</span>
-        <span class="k-sub num">≈ ${baht(w.totalDivNetUsd*w.fx)}</span>
-      </div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายไม้ซื้อ / ขายหุ้น US</span></div>
-        <div class="seg">
-          <label class="${stockSide==='buy'?'on':''}"><input type="radio" name="k-side" value="buy" ${stockSide==='buy'?'checked':''} onchange="setStockSide('buy')">🟢 ซื้อ (Buy Lot)</label>
-          <label class="${stockSide==='sell'?'on':''}"><input type="radio" name="k-side" value="sell" ${stockSide==='sell'?'checked':''} onchange="setStockSide('sell')">🔴 ขาย (Sell Lot)</label>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="k-ticker" placeholder="เช่น AAPL, NVDA, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่ทำรายการ</label><input type="date" id="k-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>จำนวนหุ้น</label><input type="number" step="any" min="0" id="k-shares" placeholder="เช่น 5 หรือ 0.5"></div>
-          <div><label>ราคาต่อหุ้น (USD)</label><input type="number" step="0.01" min="0" id="k-price" placeholder="เช่น 195.50"></div>
-        </div>
-        <div class="row">
-          <div><label>ค่าธรรมเนียม (USD)</label><input type="number" step="0.01" min="0" id="k-fee" placeholder="0.00"></div>
-          <div><label>หมายเหตุไม้</label><input id="k-note" placeholder="เช่น ไม้แรก"></div>
-        </div>
-        <button class="btn" onclick="addStockLot()">บันทึกรายไม้</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>บันทึกปันผลในอดีต (กรอกยอดเต็มก่อนหักภาษี)</span>
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ ตรวจปันผลอัตโนมัติ</button>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="v-ticker" placeholder="เช่น AAPL, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่จ่ายปันผล</label><input type="date" id="v-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>ยอดปันผลเต็มก่อนหักภาษี (USD)</label><input type="number" step="0.0001" min="0" id="v-gross" placeholder="เช่น 12.50"></div>
-          <div><label>อัตราภาษี ณ ที่จ่าย (%)</label><input type="number" step="0.1" min="0" max="100" id="v-rate" value="15"></div>
-        </div>
-        <div style="margin-top:10px">
-          <label class="chk"><input type="checkbox" id="v-tax" checked> หักภาษี ณ ที่จ่ายแล้ว (ระบบคำนวณยอดสุทธิให้ทันที และติ๊กแก้ย้อนหลังได้)</label>
-        </div>
-        <label>หมายเหตุ</label><input id="v-note" placeholder="เช่น ปันผลงวด Q3">
-        <button class="btn" onclick="addDividend()">บันทึกปันผล</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>ประวัติปันผลหุ้นอเมริกา (${w.dividends.length} รายการ)</span>
-        <span class="hint">กดติ๊กช่อง "หักภาษีแล้ว" ในตารางเพื่อสลับสถานะได้ทันที</span>
-      </div>
-      ${w.dividends.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>Ticker</th><th>ยอดเต็ม (ก่อนหัก)</th><th>หักภาษี ณ ที่จ่าย</th><th>ยอดสุทธิ (Net)</th><th>ที่มา</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.dividends.map(d=>{
-                const isTax=d.taxWithheld==='1';
-                return `<tr>
-                  <td><span class="tag">${esc(d.id)}</span></td>
-                  <td class="num">${fmt(d.payDate)}</td>
-                  <td><strong>${esc(d.ticker)}</strong></td>
-                  <td class="num">${usd(d.grossUsd)}</td>
-                  <td>
-                    <label class="chk" style="padding:4px 9px;font-size:.78rem">
-                      <input type="checkbox" ${isTax?'checked':''} onchange="toggleDividendTax('${d.id}',this.checked)">
-                      ${isTax?`หักแล้ว (${esc(d.taxRate||15)}%)`:'ยังไม่หัก'}
-                    </label>
-                  </td>
-                  <td class="num inc"><strong>${usd(d.netUsd)}</strong></td>
-                  <td><span class="tag ${d.source==='auto'?'ok':''}">${d.source==='auto'?'อัตโนมัติ':'กรอกเอง'}</span></td>
-                  <td>${esc(d.note||'-')}</td>
-                  <td><button class="btn ghost danger" onclick="del('dividend','${d.id}')">ลบ</button></td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีรายการปันผล กรอกปันผลในอดีตด้านบนหรือกด "ตรวจปันผลอัตโนมัติ" ได้เลยครับ</div>'}
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>ประวัติรายไม้ซื้อ / ขายทั้งหมด (${w.lots.length} ไม้)</span></div>
-      ${w.lots.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>ฝั่ง</th><th>Ticker</th><th>จำนวน</th><th>ราคา/หุ้น</th><th>ค่าธรรมเนียม</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.lots.map(l=>`<tr>
-                <td><span class="tag">${esc(l.id)}</span></td>
-                <td class="num">${fmt(l.tradeDate)}</td>
-                <td><span class="tag ${l.side==='sell'?'sell':'buy'}">${l.side==='sell'?'ขาย':'ซื้อ'}</span></td>
-                <td><strong>${esc(l.ticker)}</strong></td>
-                <td class="num">${l.shares}</td>
-                <td class="num">${usd(l.priceUsd)}</td>
-                <td class="num">${Number(l.feeUsd||0)>0?usd(l.feeUsd):'-'}</td>
-                <td>${esc(l.note||'-')}</td>
-                <td><button class="btn ghost danger" onclick="del('stock','${l.id}')">ลบ</button></td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีประวัติรายไม้</div>'}
-    </div>
-  `;
-}
-function setStockSide(s){stockSide=s;render()}
-async function addStockLot(){
-  const ticker=$('#k-ticker').value.trim().toUpperCase();
-  const shares=parseFloat($('#k-shares').value);
-  const priceUsd=parseFloat($('#k-price').value);
-  const feeUsd=parseFloat($('#k-fee').value)||0;
-  const tradeDate=$('#k-date').value||serverToday;
-  const note=$('#k-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้น (Ticker) ก่อนครับ');
-  if(!(shares>0))return toast('กรอกจำนวนหุ้นให้มากกว่า 0 ครับ');
-  if(!(priceUsd>0))return toast('กรอกราคาต่อหุ้น (USD) ให้มากกว่า 0 ครับ');
-  await save('stock',{ticker,side:stockSide,shares:String(shares),priceUsd:String(priceUsd),feeUsd:String(feeUsd),tradeDate,note});
-}
-async function addDividend(){
-  const ticker=$('#v-ticker').value.trim().toUpperCase();
-  const payDate=$('#v-date').value||serverToday;
-  const grossUsd=parseFloat($('#v-gross').value);
-  const taxRate=parseFloat($('#v-rate').value)||15;
-  const taxWithheld=$('#v-tax').checked?'1':'0';
-  const note=$('#v-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้นก่อนครับ');
-  if(!(grossUsd>0))return toast('กรอกยอดปันผลก่อนหักภาษีให้มากกว่า 0 ครับ');
-  await save('dividend',{ticker,payDate,grossUsd:String(grossUsd),taxRate:String(taxRate),taxWithheld,source:'manual',note});
-}
-async function toggleDividendTax(id,checked){
-  try{
-    await api('update',{type:'dividend',id,data:{taxWithheld:checked?'1':'0'}});
-    toast(checked?'ติ๊กหักภาษี ณ ที่จ่ายแล้ว':'เปลี่ยนเป็นยังไม่หักภาษีแล้ว');
-    await reload();
-  }catch(e){toast(e.message)}
-}
-async function checkDividendsNow(){
-  try{
-    toast('กำลังตรวจสอบวันจ่ายปันผลหุ้นอเมริกา…');
-    const j=await api('checkDividends');
-    await reload();
-    toast(j.added>0?`บันทึกปันผลใหม่ ${j.added} รายการแล้ว`:'ตรวจสอบแล้ว ยังไม่มีปันผลรอบใหม่');
-  }catch(e){toast(e.message)}
-}
-async function refreshStockPrices(){
-  try{
-    toast('กำลังดึงราคาจาก Google Finance…');
-    const j=await api('refreshMarket');
-    data.market=j.market||data.market;
-    updateConnBadge(true);
-    render();
-    toast('อัปเดตราคาหุ้นและเรท USD/THB แล้ว');
-  }catch(e){toast(e.message)}
-}
-
-/* ===== เงินดอลลาร์ต่างประเทศ (USD Wallet + ตัดยอดบัญชีไทยอัตโนมัติเวลาแลกเงิน) ===== */
-function viewUsd(){
-  const w=computeWealth();
-  const logs=[...(data.usdWallet||[])].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const typeLabel={exchange:'แลกเงินจากไทยไปดอล',deposit:'รับเข้า USD',withdraw:'ใช้จ่าย / ถอน USD'};
-  return `
-    <div class="bento-3">
-      <div class="kpi hero">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศคงเหลือ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub">แยกจากเงินไทยชัดเจน</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าเทียบเท่าเงินบาท (เรทปัจจุบัน)</span>
-        <span class="k-val num">${baht(w.usdBalanceThb)}</span>
-        <span class="k-sub num">เรท ฿${w.fx.toFixed(2)} / USD (นำไปรวมในการ์ดรวมทุกเงิน)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือปัจจุบัน</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">เมื่อแลกเงินไปดอล ระบบจะตัดยอดบัญชีไทยให้อัตโนมัติ</span>
-      </div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายการเงินดอลลาร์ (USD)</span></div>
-        <div class="seg">
-          <label class="${usdType==='exchange'?'on':''}"><input type="radio" name="u-type" value="exchange" ${usdType==='exchange'?'checked':''} onchange="setUsdType('exchange')">💱 แลกเงินจากไทยไปดอล</label>
-          <label class="${usdType==='deposit'?'on':''}"><input type="radio" name="u-type" value="deposit" ${usdType==='deposit'?'checked':''} onchange="setUsdType('deposit')">🟢 รับเข้า USD</label>
-          <label class="${usdType==='withdraw'?'on':''}"><input type="radio" name="u-type" value="withdraw" ${usdType==='withdraw'?'checked':''} onchange="setUsdType('withdraw')">🔴 ใช้จ่าย USD</label>
-        </div>
-        <div class="row">
-          <div><label>จำนวนเงินดอลลาร์ที่ได้รับ/ใช้ (USD)</label><input type="number" step="0.01" min="0" id="u-usd" placeholder="เช่น 100.00"></div>
-          <div><label>วันที่</label><input type="date" id="u-date" value="${serverToday}"></div>
-        </div>
-        ${usdType==='exchange'?`
-          <div class="row">
-            <div><label>ยอดเงินบาทที่ถูกตัดไป (THB)</label><input type="number" step="0.01" min="0" id="u-thb" placeholder="เช่น 3450.00"></div>
-            <div><label>เรทแลกเปลี่ยน (บาท/ดอล, กรอกอย่างใดอย่างหนึ่งได้)</label><input type="number" step="0.0001" min="0" id="u-fx" placeholder="เช่น 34.50"></div>
-          </div>
-          <div class="hint">ระบบจะขึ้นข้อความว่า "แลกเงินจากไทยไปดอล" และตัดยอดเงินบาทออกจากบัญชีไทยให้อัตโนมัติ</div>
-        `:''}
-        <label>หมายเหตุ (ไม่บังคับ)</label><input id="u-note" placeholder="เช่น แลกผ่านแอป Dime / InnovestX">
-        <button class="btn" onclick="addUsdLog()">บันทึกรายการ USD</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>ประวัติรายการเงินดอลลาร์ (${logs.length})</span></div>
-        ${logs.length ? logs.map(u=>`
-          <div class="card item" style="background:var(--panel);margin:8px 0">
-            <div class="money-row">
-              <div>
-                <h3>${esc(u.note||typeLabel[u.type]||u.type)} <span class="tag">${esc(u.id)}</span></h3>
-                <div class="meta">${fmt(u.date)}${Number(u.thbAmount)>0?' · ตัดบัญชีไทย '+baht(u.thbAmount):''}${Number(u.fxRate)>0?' (@฿'+Number(u.fxRate).toFixed(2)+')':''}</div>
-              </div>
-              <div class="money-amt num ${u.type==='withdraw'?'exp':'inc'}">${u.type==='withdraw'?'−':'+'}${usd(u.amountUsd)}</div>
-            </div>
-            <div class="acts"><button class="btn ghost danger" onclick="del('usd','${u.id}')">ลบ</button></div>
-          </div>
-        `).join('') : '<div class="empty">ยังไม่มีประวัติเงินดอลลาร์ต่างประเทศ</div>'}
-      </div>
-    </div>
-  `;
-}
-function setUsdType(t){usdType=t;render()}
-async function addUsdLog(){
-  const amountUsd=parseFloat($('#u-usd').value);
-  if(!(amountUsd>0))return toast('กรอกจำนวนเงิน USD ก่อนครับ');
-  const payload={
-    date:$('#u-date').value||serverToday,
-    type:usdType,
-    amountUsd:String(amountUsd),
-    note:$('#u-note').value.trim()
-  };
-  if(usdType==='exchange'){
-    const thb=parseFloat($('#u-thb').value)||0;
-    const fx=parseFloat($('#u-fx').value)||0;
-    if(!(thb>0)&&!(fx>0))return toast('กรอกยอดเงินบาทที่แลกไป หรือเรทแลกเปลี่ยนด้วยครับ');
-    payload.thbAmount=thb>0?String(thb):'';
-    payload.fxRate=fx>0?String(fx):'';
+  if (name === 'Debts') {
+    const rawQr = String(cleanPatch.qrImage || '').trim();
+    if (rawQr) {
+      try {
+        const up = uploadQr_(rawQr, cleanPatch.qrMime || 'image/jpeg');
+        cleanPatch.qrUrl = up.qrUrl;
+        cleanPatch.qrId = up.qrId;
+      } catch (qrErr) {
+        Logger.log('Optional QR upload skipped/failed on update: ' + qrErr);
+      }
+    }
+    delete cleanPatch.qrImage;
+    delete cleanPatch.qrMime;
+    if (cleanPatch.qrUrl !== undefined) cleanPatch.qrUrl = String(cleanPatch.qrUrl || '').trim();
+    if (cleanPatch.qrId !== undefined) cleanPatch.qrId = String(cleanPatch.qrId || '').trim();
   }
-  await save('usd',payload);
-}
 
-/* ===== หนี้สิน / เงินยืม ===== */
-function viewDebt(){
-  const open=data.debts.filter(d=>d.status!=='done');
-  const done=data.debts.filter(d=>d.status==='done');
-  const rcv=open.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const pay=open.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-
-  return `
-    <div class="bento-2">
-      <div class="kpi"><span class="k-lbl">รอรับคืนทั้งหมด (เขาติดเรา)</span><span class="k-val num inc">${baht(rcv)}</span><span class="k-sub">${open.filter(d=>d.direction==='owe_me').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">ต้องจ่ายคืนทั้งหมด (เราติดเขา)</span><span class="k-val num exp">${baht(pay)}</span><span class="k-sub">${open.filter(d=>d.direction==='i_owe').length} รายการ</span></div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการหนี้สิน / เงินยืม</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${debtDir==='owe_me'?'on':''}"><input type="radio" name="d-dir" value="owe_me" ${debtDir==='owe_me'?'checked':''} onchange="debtDir='owe_me';render()">🟢 เขาติดเงินเรา (รอรับคืน)</label>
-          <label class="${debtDir==='i_owe'?'on':''}"><input type="radio" name="d-dir" value="i_owe" ${debtDir==='i_owe'?'checked':''} onchange="debtDir='i_owe';render()">🔴 เราติดเงินเขา (ต้องจ่ายคืน)</label>
-        </div>
-        <div class="row">
-          <div><label>ชื่อบุคคล</label><input id="d-person" placeholder="เช่น บีม"></div>
-          <div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="d-amt" placeholder="0.00"></div>
-        </div>
-        <div class="row">
-          <div><label>กำหนดคืน (ไม่บังคับ)</label><input type="date" id="d-due"></div>
-          <div><label>หมายเหตุ</label><input id="d-note" placeholder="เช่น ค่าอาหาร / ค่าแชร์"></div>
-        </div>
-        <label>แนบรูป QR Code (ไม่บังคับ)</label>
-        <div class="slipbox">
-          <input type="file" id="d-qr-file" accept="image/*" onchange="onDebtQr(this)">
-          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px">
-            <button type="button" class="btn ghost sm" onclick="clearDebtQr()">ไม่แนบ QR / ล้างรูป</button>
-          </div>
-          <div id="d-qr-stat" class="hint">ไม่บังคับแนบ สามารถกดบันทึกรายการได้ทันที</div>
-          <div id="d-qr-prev"></div>
-        </div>
-        <button class="btn" onclick="addDebt()">บันทึกรายการ</button>
-      </div>
-
-      <div>
-        <div class="card-title"><span>รายการคงค้าง (${open.length})</span></div>
-        ${open.map(d=>{
-          const rem=(+d.amount||0)-(+d.paidAmount||0);
-          return `<div class="card item">
-            <div class="money-row">
-              <div>
-                <h3>${d.direction==='owe_me'?'🟢 รอรับคืนจาก':'🔴 ต้องจ่ายคืนให้'} <strong>${esc(d.person)}</strong> <span class="tag">${esc(d.id)}</span></h3>
-                <div class="meta">ยอดเต็ม ${baht(d.amount)} · คืนแล้ว ${baht(d.paidAmount)}${d.dueDate?' · ครบกำหนด '+fmt(d.dueDate):''}</div>
-                ${d.note?`<div class="meta">📝 ${esc(d.note)}</div>`:''}
-                ${d.qrUrl?`<div class="meta">📎 <a href="${esc(d.qrUrl)}" target="_blank" rel="noopener" style="color:var(--acc-2)">ดูรูป QR Code</a></div>`:''}
-              </div>
-              <div class="money-amt num ${d.direction==='owe_me'?'inc':'exp'}">${baht(rem)}</div>
-            </div>
-            <div class="acts">
-              <button class="btn ghost" onclick="settleDebt('${d.id}','${d.amount}')">✔ ปิดยอดครบแล้ว</button>
-              <button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button>
-            </div>
-          </div>`;
-        }).join('')||'<div class="card empty">ไม่มีหนี้สินคงค้าง 🎉</div>'}
-
-        ${done.length?`<details><summary>ชำระครบแล้ว (${done.length})</summary>${done.map(d=>`<div class="card item"><h3>${esc(d.person)} (${baht(d.amount)})</h3><div class="acts"><button class="btn ghost" onclick="setStatus('debt','${d.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-      </div>
-    </div>
-  `;
-}
-function clearDebtQr(){
-  debtQr=null;
-  const f=$('#d-qr-file');if(f)f.value='';
-  const st=$('#d-qr-stat');if(st)st.textContent='ไม่แนบรูป QR (บันทึกได้ทันที)';
-  const pv=$('#d-qr-prev');if(pv)pv.innerHTML='';
-}
-async function onDebtQr(inp){
-  const f=inp.files&&inp.files[0];if(!f)return clearDebtQr();
-  const st=$('#d-qr-stat');
-  debtQr=null;
-  st.textContent='⏳ กำลังเตรียมรูป QR…';
-  try{
-    const dataUrl=await shrink(f);
-    const pv=$('#d-qr-prev');
-    if(pv)pv.innerHTML=`<img src="${dataUrl}" alt="QR Code">`;
-    debtQr={qrImage:dataUrl.split(',')[1],qrMime:'image/jpeg'};
-    st.textContent='✅ เตรียมรูป QR แล้ว (กดบันทึกรายการได้เลย)';
-  }catch(e){
-    clearDebtQr();
-    st.textContent='⚠️ เตรียมรูป QR ไม่สำเร็จ แต่ยังบันทึกรายการได้: '+e.message;
+  if (name === 'Swaps' && (cleanPatch.myDone !== undefined || cleanPatch.theirDone !== undefined) && cleanPatch.status === undefined) {
+    const my = cleanPatch.myDone !== undefined ? String(cleanPatch.myDone) : String(cur[cols.indexOf('myDone')]);
+    const th = cleanPatch.theirDone !== undefined ? String(cleanPatch.theirDone) : String(cur[cols.indexOf('theirDone')]);
+    cleanPatch.status = (my === '1' && th === '1') ? 'done' : 'open';
   }
-}
-async function addDebt(){
-  const person=$('#d-person').value.trim();
-  const amount=parseFloat($('#d-amt').value);
-  if(!person)return toast('กรอกชื่อบุคคลก่อนครับ');
-  if(!(amount>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  const payload={
-    direction:debtDir,
-    person,
-    amount:String(amount),
-    paidAmount:'0',
-    dueDate:$('#d-due').value,
-    note:$('#d-note').value.trim()
-  };
-  if(debtQr&&debtQr.qrImage){
-    payload.qrImage=debtQr.qrImage;
-    payload.qrMime=debtQr.qrMime||'image/jpeg';
+  if (name === 'Dividends' && (cleanPatch.taxWithheld !== undefined || cleanPatch.grossUsd !== undefined || cleanPatch.taxRate !== undefined)) {
+    const gross = Number(cleanPatch.grossUsd !== undefined ? cleanPatch.grossUsd : cur[cols.indexOf('grossUsd')]) || 0;
+    const rate = Number(cleanPatch.taxRate !== undefined ? cleanPatch.taxRate : cur[cols.indexOf('taxRate')]) || 15;
+    const withheld = String(cleanPatch.taxWithheld !== undefined ? cleanPatch.taxWithheld : cur[cols.indexOf('taxWithheld')]) === '1' ? '1' : '0';
+    cleanPatch.taxWithheld = withheld;
+    cleanPatch.netUsd = String(withheld === '1' ? +(gross * (1 - rate / 100)).toFixed(4) : +gross.toFixed(4));
   }
-  await save('debt',payload);
-  debtQr=null;
-}
-async function settleDebt(id,amt){
-  try{await api('update',{type:'debt',id,data:{paidAmount:String(amt),status:'done'}});toast('ปิดยอดหนี้เรียบร้อย');await reload()}catch(e){toast(e.message)}
-}
+  if (cleanPatch.status === 'done' && cols.indexOf('doneAt') >= 0 && !cleanPatch.doneAt) cleanPatch.doneAt = nowStr_();
+  if (cleanPatch.status === 'open' && cols.indexOf('doneAt') >= 0) cleanPatch.doneAt = '';
 
-/* ===== คลังลิงก์และเอกสารสำคัญ ===== */
-let linkQuery='';
-function viewLink(){
-  const q=linkQuery.trim().toLowerCase();
-  const list=[...data.links].reverse().filter(l=>!q||String(l.title).toLowerCase().includes(q)||String(l.category).toLowerCase().includes(q)||String(l.note).toLowerCase().includes(q));
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>เพิ่มลิงก์ / เอกสารสำคัญ</b>
-        <label>ชื่อลิงก์</label><input id="l-title" placeholder="เช่น ฟอร์มเบิกค่าใช้จ่าย / ชีตสรุปงาน">
-        <label>URL ลิงก์</label><input id="l-url" type="url" placeholder="https://...">
-        <div class="row">
-          <div><label>หมวดหมู่</label><input id="l-cat" placeholder="เช่น การเงิน, เรียน, งาน, เอกสาร"></div>
-          <div><label>หมายเหตุ</label><input id="l-note" placeholder="รายละเอียดสั้น ๆ"></div>
-        </div>
-        <button class="btn" onclick="addLink()">บันทึกลิงก์</button>
-      </div>
-
-      <div>
-        <div class="card" style="padding:12px">
-          <input id="l-search" value="${esc(linkQuery)}" oninput="linkQuery=this.value;render()" placeholder="🔍 ค้นหาชื่อลิงก์, หมวดหมู่ หรือหมายเหตุ...">
-        </div>
-        ${list.map(l=>`<div class="card item">
-          <h3>${esc(l.title)} <span class="tag">${esc(l.category||'ทั่วไป')}</span> <span class="tag">${esc(l.id)}</span></h3>
-          <div class="meta" style="word-break:break-all">${esc(l.url)}</div>
-          ${l.note?`<div class="meta">📝 ${esc(l.note)}</div>`:''}
-          <div class="acts">
-            <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(l.url)}">เปิดลิงก์ ↗</a>
-            <button class="btn ghost danger" onclick="del('link','${l.id}')">ลบ</button>
-          </div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีลิงก์ที่บันทึกไว้</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addLink(){
-  const title=$('#l-title').value.trim();
-  const url=$('#l-url').value.trim();
-  if(!title||!url)return toast('กรอกชื่อลิงก์และ URL ก่อนครับ');
-  await save('link',{title,url,category:$('#l-cat').value.trim()||'ทั่วไป',note:$('#l-note').value.trim()});
-}
-
-/* ===== บันทึกสุขภาพและการพักผ่อน ===== */
-function viewHealth(){
-  const list=[...data.health].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const avgSleep=list.filter(x=>Number(x.sleepHours)>0);
-  const avgVal=avgSleep.length?(avgSleep.reduce((s,x)=>s+Number(x.sleepHours),0)/avgSleep.length).toFixed(1):'-';
-
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกสุขภาพและการนอนวันนี้</b>
-        <div class="row">
-          <div><label>วันที่</label><input type="date" id="h-date" value="${serverToday}"></div>
-          <div><label>ชั่วโมงนอน (ชม.)</label><input type="number" step="0.5" min="0" max="24" id="h-sleep" placeholder="เช่น 7.5"></div>
-        </div>
-        <div class="row">
-          <div><label>สภาพร่างกาย</label><select id="h-mood"><option>ปกติ / สดชื่น</option><option>เพลีย / นอนน้อย</option><option>ไม่สบาย / มีอาการ</option></select></div>
-          <div><label>อาการ (ถ้ามี)</label><input id="h-sym" placeholder="เช่น ปวดหัว, เจ็บคอ"></div>
-        </div>
-        <div class="row">
-          <div><label>ยา / วิตามินที่กิน</label><input id="h-med" placeholder="เช่น พาราเซตามอล"></div>
-          <div><label>หมายเหตุเพิ่มเติม</label><input id="h-note" placeholder="เช่น ดื่มน้ำน้อย"></div>
-        </div>
-        <button class="btn" onclick="addHealth()">บันทึกสุขภาพ</button>
-      </div>
-
-      <div>
-        <div class="kpi" style="margin-bottom:14px">
-          <span class="k-lbl">ชั่วโมงนอนเฉลี่ย (${avgSleep.length} วันที่บันทึก)</span>
-          <span class="k-val num">${avgVal} ชม.</span>
-          <span class="k-sub">จดใน LINE ได้: จดสุขภาพ นอน 7.5 | อาการ ปกติ | ยา ไม่มี</span>
-        </div>
-
-        ${list.map(h=>`<div class="card item">
-          <h3>${fmt(h.date)} · นอน <span class="num">${esc(h.sleepHours||'-')}</span> ชม. <span class="tag">${esc(h.mood||'ปกติ')}</span> <span class="tag">${esc(h.id)}</span></h3>
-          ${h.symptom?`<div class="meta">🤒 อาการ: ${esc(h.symptom)}</div>`:''}
-          ${h.medication?`<div class="meta">💊 ยา: ${esc(h.medication)}</div>`:''}
-          ${h.note?`<div class="meta">📝 ${esc(h.note)}</div>`:''}
-          <div class="acts"><button class="btn ghost danger" onclick="del('health','${h.id}')">ลบ</button></div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีบันทึกสุขภาพ</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addHealth(){
-  await save('health',{
-    date:$('#h-date').value||serverToday,
-    sleepHours:$('#h-sleep').value,
-    mood:$('#h-mood').value,
-    symptom:$('#h-sym').value.trim(),
-    medication:$('#h-med').value.trim(),
-    note:$('#h-note').value.trim()
+  Object.keys(cleanPatch).forEach(function (k) {
+    const c = cols.indexOf(k);
+    if (c > 0) sh.getRange(r, c + 1).setNumberFormat('@').setValue(String(cleanPatch[k]));
   });
 }
 
-/* ===== การเตือน & งาน & แลกเวร & วันสำคัญ & บัญชีไทย ===== */
-function remindFields(p,def){
-  const opts=[[7,'ก่อน 7 วัน'],[3,'ก่อน 3 วัน'],[2,'ก่อน 2 วัน'],[1,'ก่อน 1 วัน'],[0,'วันครบกำหนด']];
-  return `<label>แจ้งเตือนในไลน์</label>
-  <div class="chips">${opts.map(o=>`<label><input type="checkbox" name="${p}-before" value="${o[0]}" ${def.includes(o[0])?'checked':''}>${o[1]}</label>`).join('')}</div>
-  <label>และเตือนซ้ำทุก ๆ (วัน) — เว้นว่างถ้าไม่ต้องการ</label>
-  <input type="number" min="1" id="${p}-every" placeholder="เช่น 2">`;
-}
-function readRemind(p){
-  const b=[...document.querySelectorAll(`input[name="${p}-before"]:checked`)].map(x=>x.value).join(',');
-  return {remindBefore:b,remindEvery:$('#'+p+'-every').value.trim()};
-}
-function remindText(it){
-  const parts=[];
-  if(it.remindBefore)parts.push('ก่อน '+it.remindBefore.split(',').map(x=>x==='0'?'วันครบ':x+' วัน').join(', '));
-  if(it.remindEvery)parts.push('ทุก '+it.remindEvery+' วัน');
-  let s=parts.length?'🔔 '+parts.join(' + '):'🔕 ไม่เตือน';
-  if(it.snoozeUntil&&it.snoozeUntil>serverToday)s+=' · 😴 พักเตือนถึง '+fmt(it.snoozeUntil);
-  return s;
-}
+function deleteItem_(type, id) {
+  const name = TYPE2SHEET[type];
+  const sh = getSheet_(name);
+  const cols = SCHEMA[name].cols;
+  const r = findRow_(sh, id);
+  if (r < 0) throw new Error('ไม่พบรายการ ' + id);
 
-function viewTask(){
-  const open=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const done=data.tasks.filter(t=>t.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มงานใหม่</b>
-      <label>งานอะไร</label><input id="t-title" placeholder="เช่น ส่งรายงานประจำเดือน">
-      <div class="row"><div><label>วันที่สั่ง</label><input type="date" id="t-assigned" value="${serverToday}"></div>
-      <div><label>วันครบกำหนด</label><input type="date" id="t-due"></div></div>
-      <label>หมายเหตุ</label><textarea id="t-note"></textarea>
-      ${remindFields('t',[3,1,0])}
-      <button class="btn" onclick="addTask()">บันทึกงาน</button>
-    </div>
-    <div>
-      <div class="card-title"><span>งานที่ยังไม่เสร็จ (${open.length})</span></div>
-      ${open.map(t=>{const l=t.dueDate?diff(t.dueDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(t.title)} <span class="tag">${esc(t.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยกำหนด</span>':''}</h3>
-        <div class="meta">สั่ง ${fmt(t.assignedDate)} · ครบ ${fmt(t.dueDate)}${l!==null?' ('+rel(l)+')':''}</div>
-        ${t.note?`<div class="meta">📝 ${esc(t.note)}</div>`:''}<div class="sub">${remindText(t)}</div>
-        <div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','done')">✔ เสร็จแล้ว</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีงานค้าง 🎉</div>'}
-      ${done.length?`<details><summary>เสร็จแล้ว (${done.length})</summary>${done.map(t=>`<div class="card item"><h3>${esc(t.title)}</h3><div class="meta">เสร็จเมื่อ ${esc(t.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addTask(){
-  const title=$('#t-title').value.trim();if(!title)return toast('กรอกชื่องานก่อนครับ');
-  await save('task',{title,assignedDate:$('#t-assigned').value,dueDate:$('#t-due').value,note:$('#t-note').value.trim(),...readRemind('t')});
-}
-
-function swapHead(s){return s.direction==='i_owe'?`เราต้องแลกเวรคืน <b>${esc(s.withWhom)}</b>`:`<b>${esc(s.withWhom)}</b> ต้องแลกเวรคืนเรา`}
-function viewSwap(){
-  const open=data.swaps.filter(s=>s.status!=='done').sort((a,b)=>(a.returnDate||'9999').localeCompare(b.returnDate||'9999'));
-  const done=data.swaps.filter(s=>s.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>บันทึกการแลกเวร</b>
-      <label>แลกกับใคร</label><input id="s-who" placeholder="ชื่อเพื่อนร่วมงาน">
-      <label>แบบไหน</label>
-      <select id="s-dir" onchange="swapLabels()"><option value="owe_me">เราไปทำเวรแทนเขา → เขาต้องแลกเวรคืนเรา</option><option value="i_owe">เขามาทำเวรแทนเรา → เราต้องแลกเวรคืนเขา</option></select>
-      <div class="row"><div><label id="s-l1">วันที่เราไปทำเวรแทน (ไม่บังคับ)</label><input type="date" id="s-shift"></div>
-      <div><label>วันที่นัดแลกคืน (ไม่บังคับ)</label><input type="date" id="s-return"></div></div>
-      <label>หมายเหตุ</label><textarea id="s-note"></textarea>
-      ${remindFields('s',[1,0])}
-      <button class="btn" onclick="addSwap()">บันทึกการแลกเวร</button>
-    </div>
-    <div>
-      <div class="card-title"><span>เวรที่ยังแลกไม่ครบ (${open.length})</span></div>
-      <div class="hint" style="margin-bottom:8px">ติ๊กครบทั้ง 2 ช่อง รายการจะปิดเองเมื่อแลกเวรเสร็จ</div>
-      ${open.map(s=>{const l=s.returnDate?diff(s.returnDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(s.id)} ${swapHead(s)}${l!==null&&l<0?'<span class="tag late">เลยนัด</span>':''}</h3>
-        <div class="meta">${s.shiftDate?'เวรวันที่ '+fmt(s.shiftDate):'ยังไม่ได้ระบุวันที่แลก'}${s.returnDate?' · นัดคืน '+fmt(s.returnDate)+' ('+rel(l)+')':' · ยังไม่ได้นัดวันคืน'}</div>
-        ${s.note?`<div class="meta">📝 ${esc(s.note)}</div>`:''}
-        <div class="ticks">
-          <label class="chk"><input type="checkbox" ${s.myDone==='1'?'checked':''} onchange="tick('${s.id}','myDone',this.checked)"> เราทำเวรแทนไปแล้ว</label>
-          <label class="chk"><input type="checkbox" ${s.theirDone==='1'?'checked':''} onchange="tick('${s.id}','theirDone',this.checked)"> ${esc(s.withWhom)} ทำเวรแทนไปแล้ว</label>
-        </div>
-        <div class="sub">${remindText(s)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีเวรค้างแลกคืน 🎉</div>'}
-      ${done.length?`<details><summary>แลกครบแล้ว (${done.length})</summary>${done.map(s=>`<div class="card item"><h3>${esc(s.id)} ${swapHead(s)}</h3><div class="meta">ปิดเมื่อ ${esc(s.doneAt)}${s.shiftDate?' · เวรวันที่ '+fmt(s.shiftDate):''}</div><div class="acts"><button class="btn ghost" onclick="reopenSwap('${s.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-function swapLabels(){$('#s-l1').textContent=$('#s-dir').value==='owe_me'?'วันที่เราไปทำเวรแทน (ไม่บังคับ)':'วันที่เขามาทำเวรแทนเรา (ไม่บังคับ)'}
-async function addSwap(){
-  const w=$('#s-who').value.trim();if(!w)return toast('กรอกชื่อคนที่แลกด้วยครับ');
-  await save('swap',{withWhom:w,direction:$('#s-dir').value,shiftDate:$('#s-shift').value,returnDate:$('#s-return').value,note:$('#s-note').value.trim(),myDone:'',theirDone:'',...readRemind('s')});
-}
-async function tick(id,field,on){
-  try{await api('update',{type:'swap',id,data:{[field]:on?'1':''}});await reload();
-    const s=data.swaps.find(x=>x.id===id);if(s&&s.status==='done')toast('🎉 แลกเวรครบทั้ง 2 ฝั่งแล้ว')}
-  catch(e){toast(e.message);reload()}
-}
-async function reopenSwap(id){try{await api('update',{type:'swap',id,data:{theirDone:''}});await reload()}catch(e){toast(e.message)}}
-
-function viewEvent(){
-  const up=data.events.filter(e=>diff(e.date,serverToday)>=0).sort((a,b)=>a.date.localeCompare(b.date));
-  const past=data.events.filter(e=>diff(e.date,serverToday)<0).sort((a,b)=>b.date.localeCompare(a.date));
-  const det=e=>{const b=[];if(e.startTime||e.endTime)b.push('🕐 '+(e.startTime||'?')+(e.endTime?' – '+e.endTime:''));if(e.place)b.push('📍 '+esc(e.place));if(e.outfit)b.push('👔 '+esc(e.outfit));return b.length?`<div class="meta">${b.join(' &nbsp; ')}</div>`:''};
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มวันสำคัญ</b>
-      <div class="row"><div><label>วันที่</label><input type="date" id="e-date"></div>
-      <div><label>มีอะไร</label><input id="e-title" placeholder="เช่น ตรวจประเมิน"></div></div>
-      <div class="row"><div><label>เริ่มกี่โมง</label><input type="time" id="e-start"></div>
-      <div><label>ถึงกี่โมง</label><input type="time" id="e-end"></div></div>
-      <div class="row"><div><label>ไปที่ไหน</label><input id="e-place" placeholder="เช่น ห้องประชุม 2"></div>
-      <div><label>ใส่ชุดอะไร</label><input id="e-outfit" placeholder="เช่น ชุดสุภาพ / เครื่องแบบ"></div></div>
-      <label>หมายเหตุ</label><textarea id="e-note"></textarea>
-      ${remindFields('e',[7,1,0])}
-      <button class="btn" onclick="addEvent()">บันทึก</button>
-    </div>
-    <div>
-      <div class="card-title"><span>ที่จะถึง (${up.length})</span></div>
-      ${up.map(e=>`<div class="card item"><h3>${esc(e.title)} <span class="tag">${esc(e.id)}</span></h3>
-        <div class="meta">${fmt(e.date)} (${rel(diff(e.date,serverToday))})</div>${det(e)}${e.note?`<div class="meta">📝 ${esc(e.note)}</div>`:''}<div class="sub">${remindText(e)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')||'<div class="card empty">ยังไม่มีวันสำคัญ</div>'}
-      ${past.length?`<details><summary>ผ่านไปแล้ว (${past.length})</summary>${past.map(e=>`<div class="card item"><h3>${esc(e.title)}</h3><div class="meta">${fmt(e.date)}</div>${det(e)}<div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addEvent(){
-  if(!$('#e-date').value||!$('#e-title').value.trim())return toast('กรอกวันที่และหัวข้อก่อนครับ');
-  await save('event',{date:$('#e-date').value,title:$('#e-title').value.trim(),startTime:$('#e-start').value,endTime:$('#e-end').value,place:$('#e-place').value.trim(),outfit:$('#e-outfit').value.trim(),note:$('#e-note').value.trim(),...readRemind('e')});
-}
-
-function catOptions(){return (moneyType==='income'?INC_CATS:EXP_CATS).map(c=>`<option>${c}</option>`).join('')}
-function getLast6Months(){
-  const res=[];
-  const base=new Date(serverToday+'T00:00:00');
-  for(let i=5;i>=0;i--){
-    const d=new Date(base.getFullYear(),base.getMonth()-i,1);
-    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    res.push({key,lbl:MONTHS[d.getMonth()]});
+  if (name === 'UsdWallet') {
+    const rowVals = sh.getRange(r, 1, 1, cols.length).getValues()[0];
+    const linkedId = String(rowVals[cols.indexOf('linkedMoneyId')] || '');
+    if (linkedId) {
+      try { deleteItem_('money', linkedId); } catch (e) {}
+    }
   }
-  return res;
+  sh.deleteRow(r);
 }
-function viewMoney(){
-  const rows=data.money.filter(r=>(r.date||'').startsWith(monthSel)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  let inc=0,exp=0;const by={};
-  rows.forEach(r=>{const a=parseFloat(r.amount)||0;if(r.type==='income')inc+=a;else{exp+=a;by[r.category||'อื่น ๆ']=(by[r.category||'อื่น ๆ']||0)+a}});
-  const cats=Object.keys(by).sort((a,b)=>by[b]-by[a]);
 
-  const m6=getLast6Months().map(m=>{
-    let mInc=0,mExp=0;
-    data.money.forEach(r=>{if((r.date||'').startsWith(m.key)){const a=parseFloat(r.amount)||0;if(r.type==='income')mInc+=a;else mExp+=a;}});
-    return {...m,mInc,mExp};
+/* ---------- คำนวณหุ้นที่ถือครอง ณ วันที่กำหนด & ดึงปันผล US อัตโนมัติ ---------- */
+function sharesHeldOnDate_(ticker, targetDate) {
+  const sym = String(ticker || '').toUpperCase();
+  const lots = readAll_('Stocks')
+    .filter(function (l) { return String(l.ticker).toUpperCase() === sym && (!targetDate || String(l.tradeDate) <= String(targetDate)); })
+    .sort(function (a, b) { return String(a.tradeDate).localeCompare(String(b.tradeDate)) || String(a.id).localeCompare(String(b.id)); });
+  let sh = 0;
+  lots.forEach(function (l) {
+    const q = Number(l.shares) || 0;
+    if (l.side === 'sell') sh = Math.max(0, sh - q);
+    else sh += q;
   });
-  const maxVal=Math.max(1,...m6.flatMap(x=>[x.mInc,x.mExp]));
-
-  return `
-    <div class="bento-3">
-      <div class="kpi"><span class="k-lbl">รายรับไทย (${monthSel})</span><span class="k-val num inc">${baht(inc)}</span><span class="k-sub">${rows.filter(r=>r.type==='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">รายจ่ายไทย (${monthSel})</span><span class="k-val num exp">${baht(exp)}</span><span class="k-sub">${rows.filter(r=>r.type!=='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">คงเหลือสุทธิเดือนนี้</span><span class="k-val num ${(inc-exp)>=0?'inc':'exp'}">${baht(inc-exp)}</span><span class="k-sub">ไม่รวมเงินดอลลาร์ต่างประเทศ</span></div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการเงินไทย (THB)</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${moneyType==='expense'?'on':''}"><input type="radio" name="m-type" value="expense" ${moneyType==='expense'?'checked':''} onchange="setMoneyType('expense')">🔴 รายจ่าย</label>
-          <label class="${moneyType==='income'?'on':''}"><input type="radio" name="m-type" value="income" ${moneyType==='income'?'checked':''} onchange="setMoneyType('income')">🟢 รายรับ</label>
-        </div>
-        <label>สลิปโอนเงิน (ไม่บังคับ)</label>
-        <div class="slipbox"><input type="file" id="m-file" accept="image/*" onchange="onSlip(this)"><div id="m-slipstat" class="hint"></div><div id="m-prev"></div></div>
-        <div class="row"><div><label>ค่าอะไร</label><input id="m-title" placeholder="เช่น ข้าวเที่ยง"></div>
-        <div><label>หมวด</label><select id="m-cat">${catOptions()}</select></div></div>
-        <div class="row"><div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="m-amt" placeholder="0.00"></div>
-        <div><label>วันที่</label><input type="date" id="m-date" value="${serverToday}"></div></div>
-        <label>หมายเหตุ</label><input id="m-note">
-        <button class="btn" onclick="addMoney()">บันทึกบัญชีไทย</button>
-      </div>
-
-      <div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <b>กราฟรายรับ–รายจ่าย ย้อนหลัง 6 เดือน</b>
-            <input type="month" id="m-month" value="${monthSel}" style="width:auto" onchange="monthSel=this.value||monthSel;render()">
-          </div>
-          <div class="vbars">
-            ${m6.map(x=>`<div class="vbar-col">
-              <div class="vbar-pair" title="${x.lbl}: รับ ${baht(x.mInc)} / จ่าย ${baht(x.mExp)}">
-                <div class="vbar inc-b" style="height:${Math.round((x.mInc/maxVal)*84)}px"></div>
-                <div class="vbar exp-b" style="height:${Math.round((x.mExp/maxVal)*84)}px"></div>
-              </div>
-              <span class="vbar-lbl">${x.lbl}</span>
-            </div>`).join('')}
-          </div>
-          <div class="sub">🟢 รายรับ &nbsp; 🟠 รายจ่าย</div>
-        </div>
-
-        <div class="card">
-          <b>สัดส่วนรายจ่ายตามหมวด (${monthSel})</b>
-          ${cats.length?cats.map(k=>{
-            const pct=exp>0?Math.round((by[k]/exp)*100):0;
-            return `<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span class="num">${baht(by[k])} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-          }).join(''):'<div class="empty">ยังไม่มีรายจ่ายในเดือนนี้</div>'}
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <b>รายการในเดือน ${esc(monthSel)} (${rows.length})</b>
-      ${rows.map(r=>`<div class="card item" style="background:var(--panel);margin:10px 0"><div class="money-row"><div><h3>${esc(r.title||r.category)} <span class="tag">${esc(r.id)}</span></h3>
-        <div class="meta">${fmt(r.date)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div>
-        <div class="money-amt num ${r.type==='income'?'inc':'exp'}">${r.type==='income'?'+':'−'}${baht(r.amount)}</div></div>
-        <div class="acts">${r.slipUrl?`<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.slipUrl)}">ดูสลิป</a>`:''}<button class="btn ghost danger" onclick="del('money','${r.id}')">ลบ</button></div></div>`).join('')||'<div class="empty">ยังไม่มีรายการ</div>'}
-    </div>
-  `;
-}
-function setMoneyType(t){moneyType=t;document.querySelectorAll('.seg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').value===t));$('#m-cat').innerHTML=catOptions()}
-
-async function shrink(file){
-  const max=1600;let w,h,src;
-  if(window.createImageBitmap){const b=await createImageBitmap(file);w=b.width;h=b.height;src=b}
-  else{src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
-  const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',0.85);
-}
-async function onSlip(inp){
-  const f=inp.files&&inp.files[0];if(!f)return;
-  const st=$('#m-slipstat');slip=null;st.textContent='⏳ กำลังอัปโหลดและอ่านสลิป…';
-  try{
-    const url=await shrink(f);
-    $('#m-prev').innerHTML=`<img src="${url}" alt="สลิป">`;
-    const j=await api('uploadSlip',{image:url.split(',')[1],mime:'image/jpeg'});
-    slip={slipId:j.slipId,slipUrl:j.slipUrl};
-    if(j.amount){$('#m-amt').value=j.amount;st.textContent=`✅ อ่านยอดได้ ${baht(j.amount)} — ตรวจให้ถูกต้องก่อนบันทึกนะครับ`}
-    else st.textContent='📎 เก็บสลิปแล้ว แต่อ่านยอดไม่ได้ กรุณากรอกจำนวนเงินเอง'+(j.error?' ('+j.error.slice(0,80)+')':'');
-    if(j.date&&Math.abs(diff(j.date,serverToday))<=400)$('#m-date').value=j.date;
-  }catch(e){st.textContent='❌ '+e.message}
-}
-async function addMoney(){
-  const amt=parseFloat($('#m-amt').value);
-  if(!(amt>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  if(!$('#m-title').value.trim()&&!$('#m-cat').value)return toast('กรอกว่าค่าอะไรก่อนครับ');
-  await save('money',{date:$('#m-date').value,type:moneyType,category:$('#m-cat').value,title:$('#m-title').value.trim(),amount:String(amt),note:$('#m-note').value.trim(),slipUrl:slip?slip.slipUrl:'',slipId:slip?slip.slipId:''});
-  slip=null;
+  return sh;
 }
 
-/* ===== ตั้งค่า ===== */
-function viewSettings(){
-  return `<div class="bento-2">
-    <div class="card">
-      <b>เชื่อมต่อหลังบ้าน (บันทึกเฉพาะในเครื่องนี้)</b>
-      <label>Web App URL ของ Apps Script</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
-      <label>รหัสผ่าน (API_KEY)</label><input id="c-key" type="password" value="${esc(cfg.key||'')}">
-      <label>หน้าเริ่มต้นเมื่อเปิดแอปบนเครื่องนี้</label>
-      <select id="c-def-tab">
-        ${NAV_ITEMS.filter(x=>x.id!=='settings').map(x=>`<option value="${x.id}" ${(pref.tab||'overview')===x.id?'selected':''}>${x.label}</option>`).join('')}
-      </select>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="saveCfg()">บันทึกและเชื่อมต่อ</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="clearLocalCfg()">ล้างค่าในเครื่องนี้</button>
-      </div>
-    </div>
+function autoCheckUsDividends() {
+  const stocks = readAll_('Stocks');
+  const tickers = Array.from(new Set(stocks.map(function (s) { return String(s.ticker || '').toUpperCase(); }).filter(Boolean)));
+  if (!tickers.length) return { added: 0, msg: 'ยังไม่มีหุ้นในพอร์ต' };
 
-    <div class="card">
-      <b>LINE และ AI Gemini</b>
-      <div class="meta">LINE: ${settings.hasToken?'✅ มี Token':'⚠️ ยังไม่มี Token'} · ${settings.linked?'✅ ผูกบัญชีแล้ว':'⚠️ ยังไม่ผูกบัญชี'}</div>
-      <div class="meta">Gemini: ${(pref.geminiKey||settings.hasGeminiKey)?'✅ พร้อมใช้งาน':'⚠️ ยังไม่ได้ใส่ Gemini API Key'} · โมเดล <code>${esc(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')}</code></div>
-      <label>Gemini API Key</label>
-      <input id="g-key" type="password" value="${esc(pref.geminiKey||'')}" placeholder="${settings.hasGeminiKey?'•••••••• (มีในหลังบ้านแล้ว)':'วาง Gemini API Key ที่นี่'}">
-      <label>โมเดล Gemini</label>
-      <select id="g-model">
-        ${['gemini-3.5-flash-lite','gemini-3.5-pro','gemini-2.5-pro'].map(m=>`<option value="${m}" ${(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')===m?'selected':''}>${m}</option>`).join('')}
-      </select>
-      <label>Channel access token ของ LINE (ใส่เฉพาะตอนต้องการเปลี่ยน)</label>
-      <input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
-      <label>ส่งสรุปแจ้งเตือนและเช็กปันผลอัตโนมัติทุกวันเวลา</label>
-      <select id="l-hour">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h==(settings.hour??8)?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="saveLine()">บันทึก LINE & Gemini</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ส่งข้อความทดสอบ LINE</button>
-      </div>
-    </div>
-  </div>`;
+  const existing = readAll_('Dividends');
+  const today = today_();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const fromSec = nowSec - (45 * 86400);
+  let addedCount = 0;
+  const addedNotes = [];
+
+  tickers.forEach(function (sym) {
+    const curShares = sharesHeldOnDate_(sym, today);
+    if (curShares <= 0) return;
+
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) +
+      '?period1=' + fromSec + '&period2=' + nowSec + '&interval=1d&events=div';
+    try {
+      const res = UrlFetchApp.fetch(url, {
+        muteHttpExceptions: true,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      if (res.getResponseCode() !== 200) return;
+      const json = JSON.parse(res.getContentText());
+      const firstRes = (((json.chart || {}).result || [])[0] || {});
+      const divs = (firstRes.events && firstRes.events.dividends) ? firstRes.events.dividends : {};
+
+      Object.keys(divs).forEach(function (tsKey) {
+        const d = divs[tsKey];
+        const dps = Number(d.amount) || 0;
+        const payDate = Utilities.formatDate(new Date(Number(d.date || tsKey) * 1000), TZ, 'yyyy-MM-dd');
+        if (dps <= 0 || payDate > today) return;
+
+        const dup = existing.some(function (ex) {
+          return String(ex.ticker).toUpperCase() === sym && Math.abs(dayDiff_(ex.payDate, payDate)) <= 4;
+        });
+        if (dup) return;
+
+        const held = sharesHeldOnDate_(sym, payDate);
+        if (held <= 0) return;
+
+        const grossUsd = +(held * dps).toFixed(4);
+        const taxRate = 15;
+        const netUsd = +(grossUsd * 0.85).toFixed(4);
+
+        const newId = insertRow_('Dividends', {
+          ticker: sym,
+          payDate: payDate,
+          grossUsd: String(grossUsd),
+          taxWithheld: '1',
+          taxRate: String(taxRate),
+          netUsd: String(netUsd),
+          source: 'auto',
+          note: 'ปันผลอัตโนมัติ (' + held + ' หุ้น × $' + dps.toFixed(4) + '/หุ้น)'
+        });
+        existing.push({ id: newId, ticker: sym, payDate: payDate });
+        addedCount++;
+        addedNotes.push('💵 ' + sym + ' (' + fmt_(payDate) + '): ก่อนหัก ' + usd_(grossUsd) + ' → สุทธิ ' + usd_(netUsd));
+      });
+    } catch (e) {
+      Logger.log('Dividend fetch error for ' + sym + ': ' + e);
+    }
+  });
+
+  if (addedCount > 0) {
+    push_('🎉 บันทึกปันผลหุ้นอเมริกาอัตโนมัติ ' + addedCount + ' รายการ:\n\n' + addedNotes.join('\n'));
+  }
+  return { added: addedCount, items: addedNotes };
 }
-async function saveCfg(){
-  cfg={url:$('#c-url').value.trim(),key:$('#c-key').value.trim()};
-  pref.tab=$('#c-def-tab').value||'overview';
-  localStorage.setItem(LS_CFG,JSON.stringify(cfg));
-  savePref();
-  try{settings=await api('getSettings');toast('เชื่อมต่อสำเร็จ');await reload();go('settings')}
-  catch(e){updateConnBadge(false);toast(e.message)}
+
+/* ---------- Date & Format helpers ---------- */
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function isYmd_(s) { return /^\d{4}-\d{2}-\d{2}/.test(String(s)); }
+function dayNum_(s) { const a = String(s).slice(0, 10).split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000; }
+function dayDiff_(a, b) { return Math.round(dayNum_(a) - dayNum_(b)); }
+function ymd_(y, m, d) { return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2); }
+function addDays_(s, n) { return Utilities.formatDate(new Date((dayNum_(s) + n) * 86400000), 'UTC', 'yyyy-MM-dd'); }
+function fmt_(s) { if (!s || !isYmd_(s)) return s ? String(s) : '-'; const a = String(s).slice(0, 10).split('-'); return (+a[2]) + ' ' + MONTHS[+a[1] - 1]; }
+function rel_(left) {
+  if (left === null) return '';
+  if (left < 0) return 'เลยกำหนด ' + (-left) + ' วัน';
+  if (left === 0) return 'วันนี้';
+  if (left === 1) return 'พรุ่งนี้';
+  return 'อีก ' + left + ' วัน';
 }
-function clearLocalCfg(){
-  localStorage.removeItem(LS_CFG);
-  pref.geminiKey='';
-  savePref();
-  cfg={};
-  updateConnBadge(false);
-  toast('ล้างค่าในเครื่องนี้แล้ว');
-  render();
+function baht_(n) {
+  const num = Number(n || 0);
+  const s = Math.abs(num).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (num < 0 ? '-฿' : '฿') + (s[1] === '00' ? s[0] : s.join('.'));
 }
-async function saveLine(){
-  const gk=$('#g-key').value.trim();
-  const gm=$('#g-model').value;
-  if(gk)pref.geminiKey=gk;
-  pref.geminiModel=gm;
-  savePref();
-  try{
-    await api('saveSettings',{lineToken:$('#l-token').value,hour:$('#l-hour').value,geminiKey:gk,geminiModel:gm});
-    settings=await api('getSettings');
-    toast('บันทึก LINE และ Gemini แล้ว');
-    render();
-  }catch(e){
-    toast('บันทึกในเครื่องนี้แล้ว (หลังบ้าน: '+e.message+')');
-    render();
+function usd_(n) {
+  const num = Number(n || 0);
+  const s = Math.abs(num).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (num < 0 ? '-$' : '$') + s;
+}
+
+function monthIdx_(w) {
+  const x = String(w).replace(/\./g, '');
+  for (let i = 0; i < 12; i++) {
+    if (MONTH_FULL[i] === x || MONTHS[i].replace(/\./g, '') === x) return i;
+  }
+  return -1;
+}
+
+function parseDateTh_(s, today, base) {
+  s = String(s || '').trim();
+  if (!s) return null;
+  if (s === 'วันนี้') return today;
+  if (s === 'พรุ่งนี้') return addDays_(today, 1);
+  if (s === 'มะรืน' || s === 'มะรืนนี้') return addDays_(today, 2);
+  let m, d, mo, y = null;
+  if ((m = s.match(/^\+(\d+)$/))) return addDays_(base && isYmd_(base) ? base : today, +m[1]);
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return ymd_(+m[1], +m[2] - 1, +m[3]);
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))) { d = +m[1]; mo = +m[2] - 1; y = m[3] ? +m[3] : null; }
+  else if ((m = s.match(/^(\d{1,2})\s*([ก-๛.]+)\s*(\d{2,4})?$/))) { d = +m[1]; mo = monthIdx_(m[2]); y = m[3] ? +m[3] : null; }
+  else return null;
+  if (mo < 0 || mo > 11 || d < 1 || d > 31) return null;
+  if (y === null) {
+    y = +today.slice(0, 4);
+    if (dayDiff_(ymd_(y, mo, d), today) < -60) y += 1;
+  } else { if (y < 100) y += 2500; if (y > 2400) y -= 543; }
+  return ymd_(y, mo, d);
+}
+
+/* ---------- ข้อความรายการ ---------- */
+function lineOf_(kind, it, today) {
+  const note = it.note ? '\n   📝 ' + it.note : '';
+  if (kind === 'task') {
+    const left = it.dueDate ? dayDiff_(it.dueDate, today) : null;
+    return '📌 ' + it.id + ' ' + it.title + (it.dueDate ? ' · ครบ ' + fmt_(it.dueDate) + ' (' + rel_(left) + ')' : '') + note;
+  }
+  if (kind === 'swap') {
+    const who = it.withWhom;
+    const head = it.direction === 'i_owe' ? 'เราต้องแลกเวรคืน ' + who : who + ' ต้องแลกเวรคืนเรา';
+    const left = it.returnDate ? dayDiff_(it.returnDate, today) : null;
+    const mine = it.myDone === '1' ? '☑' : '☐';
+    const theirs = it.theirDone === '1' ? '☑' : '☐';
+    return '🔄 ' + it.id + ' ' + head + (it.shiftDate ? ' · เวรวันที่ ' + fmt_(it.shiftDate) : '') +
+      (it.returnDate ? ' · นัดคืน ' + fmt_(it.returnDate) + ' (' + rel_(left) + ')' : '') +
+      '\n   ' + mine + ' เราทำเวรแทนแล้ว   ' + theirs + ' ' + who + 'ทำเวรแทนแล้ว' + note;
+  }
+  if (kind === 'money') {
+    return (it.type === 'income' ? '🟢 ' : '🔴 ') + it.id + ' ' + (it.title || it.category) + ' · ' + baht_(it.amount) + ' · ' + fmt_(it.date);
+  }
+  const left = dayDiff_(it.date, today);
+  const bits = [];
+  if (it.startTime || it.endTime) bits.push('🕐 ' + (it.startTime || '?') + (it.endTime ? '–' + it.endTime : ''));
+  if (it.place) bits.push('📍 ' + it.place);
+  if (it.outfit) bits.push('👔 ' + it.outfit);
+  return '⭐ ' + it.id + ' ' + it.title + ' · ' + fmt_(it.date) + ' (' + rel_(left) + ')' +
+    (bits.length ? '\n   ' + bits.join('  ') : '') + note;
+}
+
+function sortByDate_(arr, key) {
+  return arr.slice().sort(function (a, b) { return (a[key] || '9999').localeCompare(b[key] || '9999'); });
+}
+
+function shouldRemind_(it, due, today, isEvent) {
+  if (it.lastReminded === today) return false;
+  if (it.snoozeUntil && today < it.snoozeUntil) return false;
+  const left = due ? dayDiff_(due, today) : null;
+  if (isEvent && (left === null || left < 0)) return false;
+  const before = String(it.remindBefore || '').split(',').map(function (s) { return s.trim(); })
+    .filter(function (s) { return s !== ''; }).map(Number);
+  const n = parseInt(it.remindEvery, 10) || 0;
+  if (left !== null && before.indexOf(left) >= 0) return true;
+  if (left !== null && left < 0 && !isEvent && (before.length || n > 0)) return true;
+  if (n > 0) {
+    if (!it.lastReminded) return true;
+    return dayDiff_(today, it.lastReminded) >= n;
+  }
+  return false;
+}
+
+function dailyReminder() {
+  const today = today_();
+  const hits = [];
+  readAll_('Tasks').filter(function (t) { return t.status === 'open'; }).forEach(function (t) {
+    if (shouldRemind_(t, t.dueDate, today, false)) hits.push({ type: 'task', id: t.id, text: lineOf_('task', t, today) });
+  });
+  readAll_('Swaps').filter(function (s) { return s.status === 'open'; }).forEach(function (s) {
+    if (shouldRemind_(s, s.returnDate, today, false)) hits.push({ type: 'swap', id: s.id, text: lineOf_('swap', s, today) });
+  });
+  readAll_('Events').forEach(function (e) {
+    if (shouldRemind_(e, e.date, today, true)) hits.push({ type: 'event', id: e.id, text: lineOf_('event', e, today) });
+  });
+  if (!hits.length) return;
+  const msg = '⏰ เลขาแจ้งเตือน ' + fmt_(today) + '\n\n' + hits.map(function (h) { return h.text; }).join('\n');
+  if (push_(msg)) hits.forEach(function (h) { updateItem_(h.type, h.id, { lastReminded: today }); });
+}
+
+/* ---------- LINE API ---------- */
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+
+function lineCall_(url, payload) {
+  const token = prop_('LINE_TOKEN');
+  if (!token) { Logger.log('ยังไม่ได้ตั้ง LINE token'); return false; }
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token }, payload: JSON.stringify(payload)
+  });
+  if (res.getResponseCode() !== 200) Logger.log('LINE error ' + res.getResponseCode() + ' ' + res.getContentText());
+  return res.getResponseCode() === 200;
+}
+
+function textMsg_(text, extra) {
+  const labels = (extra || []).concat(['งานค้าง', 'เวรค้าง', 'วันนี้', 'หนี้สิน', 'คลังลิงก์', 'สุขภาพ', 'ปันผล', 'สรุปเดือนนี้', 'ช่วยเหลือ']).slice(0, 13);
+  return {
+    type: 'text', text: String(text).slice(0, 4800),
+    quickReply: { items: labels.map(function (l) { return { type: 'action', action: { type: 'message', label: l.slice(0, 20), text: l } }; }) }
+  };
+}
+
+function push_(text) {
+  const to = prop_('OWNER_USER_ID');
+  if (!to) { Logger.log('ยังไม่ได้ผูกบัญชีไลน์'); return false; }
+  return lineCall_('https://api.line.me/v2/bot/message/push', { to: to, messages: [textMsg_(text)] });
+}
+
+function reply_(token, text, extra) {
+  return lineCall_('https://api.line.me/v2/bot/message/reply', { replyToken: token, messages: [textMsg_(text, extra)] });
+}
+
+/* ---------- AI Gemini Helper (gemini-3.5-flash-lite) ---------- */
+function buildWorkspaceContext_() {
+  const today = today_();
+  const tasks = openTasks_().slice(0, 15).map(function (t) {
+    return t.id + ': ' + t.title + (t.dueDate ? ' (ครบ ' + t.dueDate + ')' : '');
+  });
+  const swaps = openSwaps_().slice(0, 15).map(function (s) {
+    const dir = s.direction === 'i_owe' ? 'เราต้องคืน ' + s.withWhom : s.withWhom + ' ต้องคืนเรา';
+    return s.id + ': ' + dir + (s.returnDate ? ' (นัดคืน ' + s.returnDate + ')' : '');
+  });
+  const events = upcomingEvents_(30).slice(0, 15).map(function (e) {
+    return e.id + ': ' + e.title + ' วันที่ ' + e.date;
+  });
+  const mPrefix = today.slice(0, 7);
+  const mRows = readAll_('Money').filter(function (r) { return String(r.date).indexOf(mPrefix) === 0; });
+  let inc = 0, exp = 0;
+  mRows.forEach(function (r) {
+    const a = parseFloat(r.amount) || 0;
+    if (r.type === 'income') inc += a; else exp += a;
+  });
+  const stocks = readAll_('Stocks').slice(-20).map(function (k) {
+    return k.id + ': ' + (k.side === 'sell' ? 'ขาย' : 'ซื้อ') + ' ' + k.ticker + ' ' + k.shares + ' หุ้น @$' + k.priceUsd + ' (' + k.tradeDate + ')';
+  });
+  const divs = readAll_('Dividends').slice(-20).map(function (v) {
+    return v.id + ': ' + v.ticker + ' จ่าย ' + v.payDate + ' ก่อนหัก $' + v.grossUsd + ' สุทธิ $' + v.netUsd + (v.taxWithheld === '1' ? ' (หักภาษี15%แล้ว)' : ' (ยังไม่หักภาษี)');
+  });
+  const usdLogs = readAll_('UsdWallet');
+  const usdBal = usdLogs.reduce(function (s, u) {
+    const a = Number(u.amountUsd) || 0;
+    return u.type === 'withdraw' ? s - a : s + a;
+  }, 0);
+  const debts = readAll_('Debts').filter(function (d) { return d.status !== 'done'; }).map(function (d) {
+    const rem = (Number(d.amount) || 0) - (Number(d.paidAmount) || 0);
+    return d.id + ': ' + (d.direction === 'owe_me' ? d.person + ' ติดเรา ' : 'เราติด ' + d.person + ' ') + rem + ' บาท' + (d.qrUrl ? ' [มี QR]' : '');
+  });
+  const links = readAll_('Links').slice(-15).map(function (l) {
+    return l.id + ': [' + l.category + '] ' + l.title + ' -> ' + l.url;
+  });
+  const health = readAll_('Health').slice(-7).map(function (h) {
+    return h.date + ': นอน ' + (h.sleepHours || '-') + ' ชม., อาการ ' + (h.symptom || 'ปกติ');
+  });
+
+  return [
+    'วันที่ปัจจุบัน: ' + today,
+    'งานค้าง: ' + (tasks.length ? tasks.join(' | ') : 'ไม่มี'),
+    'เวรค้าง: ' + (swaps.length ? swaps.join(' | ') : 'ไม่มี'),
+    'วันสำคัญ 30 วันข้างหน้า: ' + (events.length ? events.join(' | ') : 'ไม่มี'),
+    'บัญชีเงินไทยเดือนนี้ (' + mPrefix + '): รายรับ ' + inc + ' บาท, รายจ่าย ' + exp + ' บาท, คงเหลือ ' + (inc - exp) + ' บาท',
+    'กระเป๋าเงินดอลลาร์ต่างประเทศ (USD Wallet): คงเหลือ $' + usdBal.toFixed(2),
+    'รายไม้หุ้นอเมริกา: ' + (stocks.length ? stocks.join(' | ') : 'ไม่มี'),
+    'ปันผลหุ้นอเมริกา: ' + (divs.length ? divs.join(' | ') : 'ไม่มี'),
+    'หนี้สินคงค้าง: ' + (debts.length ? debts.join(' | ') : 'ไม่มี'),
+    'คลังลิงก์: ' + (links.length ? links.join(' | ') : 'ไม่มี'),
+    'บันทึกสุขภาพ 7 วันล่าสุด: ' + (health.length ? health.join(' | ') : 'ไม่มี')
+  ].join('\n');
+}
+
+function askGemini_(prompt, extraContext, apiKeyOverride, modelOverride) {
+  const key = String(apiKeyOverride || prop_('GEMINI_API_KEY') || '').trim();
+  if (!key) {
+    throw new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY (ตั้งได้ในหน้าตั้งค่าของเว็บ หรือใน Script Properties)');
+  }
+  let model = String(modelOverride || prop_('GEMINI_MODEL') || 'gemini-3.5-flash-lite').trim();
+  if (!model || model === 'gemini-2.5-flash') model = 'gemini-3.5-flash-lite';
+
+  const ctx = buildWorkspaceContext_();
+  const systemInstruction = 'คุณคือ "เลขาส่วนตัว AI" ผู้ช่วยอัจฉริยะที่พูดภาษาไทยเป็นกันเอง สุภาพ กระชับ และชัดเจน ' +
+    'ใช้ข้อมูลบริบทของผู้ใช้ประกอบการตอบคำถาม ทั้งงาน เวร วันสำคัญ บัญชีเงินไทย กระเป๋าเงินดอลลาร์ต่างประเทศ พอร์ตหุ้นอเมริการายไม้ ปันผลหุ้นอเมริกา หนี้สิน คลังลิงก์ และบันทึกสุขภาพ';
+
+  const fullPrompt = 'บริบทระบบปัจจุบัน:\n' + ctx +
+    (extraContext ? '\nข้อมูลเพิ่มเติม:\n' + extraContext : '') +
+    '\n\nคำถาม/คำสั่งของผู้ใช้:\n' + String(prompt || '').trim();
+
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
+    })
+  });
+
+  const code = res.getResponseCode();
+  const txt = res.getContentText();
+  if (code !== 200) {
+    throw new Error('Gemini API error (' + code + '): ' + txt.slice(0, 240));
+  }
+  const parsed = JSON.parse(txt);
+  const parts = (((parsed.candidates || [])[0] || {}).content || {}).parts || [];
+  const answer = parts.map(function (pt) { return pt.text || ''; }).join('').trim();
+  return answer || 'ไม่ได้รับข้อความตอบกลับจาก Gemini ครับ';
+}
+
+/* ---------- คำสั่งในไลน์ ---------- */
+function helpText_() {
+  return '🗒 เลขาพร้อมช่วยครับ พิมพ์ได้เลย:\n\n' +
+    '【ดูรายการหลัก】\n' +
+    '• งานค้าง / เวรค้าง / วันนี้ / 7 วันนี้ / งานสำคัญ\n' +
+    '• สรุปเดือนนี้ / สรุปวันนี้ / ปันผล / เช็กปันผล\n\n' +
+    '【หนี้สิน & เงินยืม】\n' +
+    '• หนี้สิน – ดูรายการรอรับคืน/ต้องจ่ายคืน (+ ลิงก์ QR ถ้ามี)\n' +
+    '• จดหนี้ รับ บีม 500 ค่าข้าว (หรือ จ่าย)\n' +
+    '• ปิดหนี้ D1 – ปิดยอดหนี้ D1\n\n' +
+    '【คลังลิงก์ & สุขภาพ】\n' +
+    '• คลังลิงก์ / หาลิงก์ บัญชี\n' +
+    '• บันทึกลิงก์ ชื่อ | https://... | หมวด\n' +
+    '• สุขภาพ – ดูบันทึกล่าสุด 7 วัน\n' +
+    '• จดสุขภาพ นอน 7.5 | อาการ ปกติ | ยา ไม่มี\n\n' +
+    '【แลกเงิน & บัญชี】\n' +
+    '• แลกเงิน 100 usd 3450 (เข้ากระเป๋า USD + ตัดบัญชีไทยอัตโนมัติ)\n' +
+    '• จ่าย ค่าข้าว 65 / รับ เงินเดือน 25000\n\n' +
+    '【จัดการรายการ & AI】\n' +
+    '• เสร็จ T3 / เราทำแล้ว S2 / เลื่อน T3 +3 / ลบ T3\n' +
+    '• พิมพ์ถาม AI Gemini ได้เลยครับ';
+}
+
+function openTasks_() { return sortByDate_(readAll_('Tasks').filter(function (t) { return t.status === 'open'; }), 'dueDate'); }
+function openSwaps_() { return sortByDate_(readAll_('Swaps').filter(function (s) { return s.status === 'open'; }), 'returnDate'); }
+function upcomingEvents_(days) {
+  const today = today_();
+  return sortByDate_(readAll_('Events').filter(function (e) {
+    const d = dayDiff_(e.date, today); return d >= 0 && (days === undefined || d <= days);
+  }), 'date');
+}
+
+function digest_(days) {
+  const today = today_();
+  const lines = [];
+  openTasks_().forEach(function (t) { if (t.dueDate && dayDiff_(t.dueDate, today) <= days) lines.push(lineOf_('task', t, today)); });
+  openSwaps_().forEach(function (s) { if (s.returnDate && dayDiff_(s.returnDate, today) <= days) lines.push(lineOf_('swap', s, today)); });
+  upcomingEvents_(days).forEach(function (e) { lines.push(lineOf_('event', e, today)); });
+  return lines;
+}
+
+function findItem_(code) {
+  const id = String(code).toUpperCase();
+  const map = {
+    T: ['task', 'Tasks'],
+    S: ['swap', 'Swaps'],
+    E: ['event', 'Events'],
+    M: ['money', 'Money'],
+    K: ['stock', 'Stocks'],
+    V: ['dividend', 'Dividends'],
+    U: ['usd', 'UsdWallet'],
+    D: ['debt', 'Debts'],
+    L: ['link', 'Links'],
+    H: ['health', 'Health']
+  };
+  const m = map[id[0]];
+  if (!m) return null;
+  const it = readAll_(m[1]).filter(function (x) { return x.id === id; })[0];
+  return it ? { type: m[0], id: id, item: it } : null;
+}
+
+function nameOf_(f) {
+  const it = f.item;
+  if (f.type === 'swap') return it.withWhom + (it.shiftDate ? ' (เวรวันที่ ' + fmt_(it.shiftDate) + ')' : '');
+  if (f.type === 'stock') return it.ticker + ' (' + (it.side === 'sell' ? 'ขาย' : 'ซื้อ') + ' ' + it.shares + ' หุ้น)';
+  if (f.type === 'dividend') return 'ปันผล ' + it.ticker + ' (' + usd_(it.netUsd) + ')';
+  if (f.type === 'usd') return 'USD ' + usd_(it.amountUsd);
+  if (f.type === 'debt') return it.person + ' (' + baht_(it.amount) + ')';
+  return it.title || it.category || f.id;
+}
+
+function moneyReport_(period) {
+  const today = today_();
+  let prefix, label;
+  if (period === 'วันนี้') { prefix = today; label = 'วันนี้ (' + fmt_(today) + ')'; }
+  else if (period === 'เดือนที่แล้ว') {
+    const y = +today.slice(0, 4), mo = +today.slice(5, 7);
+    const py = mo === 1 ? y - 1 : y, pm = mo === 1 ? 12 : mo - 1;
+    prefix = py + '-' + ('0' + pm).slice(-2); label = 'เดือนที่แล้ว (' + MONTHS[pm - 1] + ' ' + py + ')';
+  } else { prefix = today.slice(0, 7); label = 'เดือนนี้ (' + MONTHS[+today.slice(5, 7) - 1] + ')'; }
+  const rows = readAll_('Money').filter(function (r) { return String(r.date).indexOf(prefix) === 0; });
+  if (!rows.length) return '💰 ' + label + ' ยังไม่มีรายการบัญชี';
+  let inc = 0, exp = 0;
+  const by = {};
+  rows.forEach(function (r) {
+    const a = parseFloat(r.amount) || 0;
+    if (r.type === 'income') inc += a; else { exp += a; const k = r.category || 'อื่น ๆ'; by[k] = (by[k] || 0) + a; }
+  });
+  const cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })
+    .map(function (k) { return '• ' + k + ' ' + baht_(by[k]); });
+  return '💰 สรุปบัญชีไทย' + label + '\n🟢 รายรับ ' + baht_(inc) + '\n🔴 รายจ่าย ' + baht_(exp) + '\n💼 คงเหลือ ' + baht_(inc - exp) +
+    (cats.length ? '\n\nรายจ่ายตามหมวด\n' + cats.join('\n') : '') + '\n\n(' + rows.length + ' รายการ)';
+}
+
+function handleCommand_(text) {
+  const t = text.trim().replace(/\s+/g, ' ');
+  const today = today_();
+  let m, f;
+
+  if (/^(?:ช่วยเหลือ|help|\?)$/i.test(t)) return helpText_();
+
+  if ((m = t.match(/^(เสร็จ|แลกคืนแล้ว|done)\s*([TS]\d+)/i))) {
+    f = findItem_(m[2]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[2].toUpperCase();
+    updateItem_(f.type, f.id, f.type === 'swap' ? { status: 'done', myDone: '1', theirDone: '1' } : { status: 'done' });
+    return '✅ ปิดรายการ ' + f.id + ' ' + nameOf_(f) + ' แล้วครับ';
+  }
+  if ((m = t.match(/^(เราทำแล้ว|เขาทำแล้ว)\s*(S\d+)/i))) {
+    f = findItem_(m[2]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[2].toUpperCase();
+    updateItem_('swap', f.id, m[1] === 'เราทำแล้ว' ? { myDone: '1' } : { theirDone: '1' });
+    const now = findItem_(f.id).item;
+    return now.status === 'done'
+      ? '🎉 ' + f.id + ' แลกเวรครบทั้ง 2 ฝั่งแล้ว ปิดรายการให้ครับ'
+      : '☑ บันทึกแล้ว\n' + lineOf_('swap', now, today);
+  }
+  if ((m = t.match(/^เปิดใหม่\s*([TSD]\d+)/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    updateItem_(f.type, f.id, f.type === 'swap' ? { theirDone: '' } : { status: 'open' });
+    return '↩️ เปิดรายการ ' + f.id + ' อีกครั้งแล้วครับ';
+  }
+  if ((m = t.match(/^ยืนยันลบ\s*([TSEMKVUDLH]\d+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    deleteItem_(f.type, f.id);
+    return '🗑 ลบ ' + f.id + ' ' + nameOf_(f) + ' แล้วครับ';
+  }
+  if ((m = t.match(/^ลบ\s*([TSEMKVUDLH]\d+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    return { text: '⚠️ จะลบ ' + f.id + ' ' + nameOf_(f) + ' ใช่ไหมครับ?\nกดปุ่มด้านล่างเพื่อยืนยัน', extra: ['ยืนยันลบ ' + f.id] };
+  }
+  if ((m = t.match(/^เลื่อน\s*([TSE]\d+)\s+(.+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    const field = f.type === 'task' ? 'dueDate' : f.type === 'swap' ? 'returnDate' : 'date';
+    const nd = parseDateTh_(m[2], today, f.item[field]);
+    if (!nd) return '❌ อ่านวันที่ไม่ออกครับ ลองเช่น "เลื่อน ' + f.id + ' 10 ธ.ค." หรือ "เลื่อน ' + f.id + ' +3"';
+    updateItem_(f.type, f.id, (function () { const o = {}; o[field] = nd; o.lastReminded = ''; return o; })());
+    return '📅 เลื่อน ' + f.id + ' ' + nameOf_(f) + ' เป็นวันที่ ' + fmt_(nd) + ' (' + rel_(dayDiff_(nd, today)) + ') แล้วครับ';
+  }
+  if ((m = t.match(/^พักเตือน\s*([TSE]\d+)\s+(\d+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    const until = addDays_(today, +m[2]);
+    updateItem_(f.type, f.id, { snoozeUntil: until });
+    return '😴 พักเตือน ' + f.id + ' ' + nameOf_(f) + ' ' + m[2] + ' วัน (กลับมาเตือนวันที่ ' + fmt_(until) + ')';
+  }
+  if ((m = t.match(/^แก้\s*([TSEMKVUDLH]\d+)\s+(.+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    const field = (f.type === 'swap' || f.type === 'stock' || f.type === 'dividend' || f.type === 'usd' || f.type === 'debt' || f.type === 'health') ? 'note' : 'title';
+    const o = {}; o[field] = m[2];
+    updateItem_(f.type, f.id, o);
+    return '✏️ แก้ ' + f.id + ' เรียบร้อยครับ';
+  }
+
+  /* --- คำสั่งหนี้สิน --- */
+  if (/^(หนี้สิน|ดูหนี้|เงินยืม)$/.test(t)) {
+    const list = readAll_('Debts').filter(function (d) { return d.status !== 'done'; });
+    if (!list.length) return '✅ ไม่มีรายการหนี้สินหรือเงินยืมคงค้างครับ';
+    let rcv = 0, pay = 0;
+    const lines = list.map(function (d) {
+      const rem = (Number(d.amount) || 0) - (Number(d.paidAmount) || 0);
+      if (d.direction === 'owe_me') rcv += rem; else pay += rem;
+      return (d.direction === 'owe_me' ? '🟢 ' : '🔴 ') + d.id + ' ' +
+        (d.direction === 'owe_me' ? d.person + ' ติดเรา ' : 'เราติด ' + d.person + ' ') +
+        baht_(rem) + (d.dueDate ? ' · ครบ ' + fmt_(d.dueDate) : '') + (d.note ? ' (' + d.note + ')' : '') +
+        (d.qrUrl ? '\n   📎 QR: ' + d.qrUrl : '');
+    });
+    return '💸 รายการหนี้สินคงค้าง\n\n' + lines.join('\n') +
+      '\n\nรวมรอรับคืน: ' + baht_(rcv) + '\nรวมต้องจ่ายคืน: ' + baht_(pay);
+  }
+  if ((m = t.match(/^จดหนี้\s+(รับ|จ่าย)\s+(\S+)\s+([0-9,.]+)(?:\s+(.+))?$/))) {
+    const dir = m[1] === 'รับ' ? 'owe_me' : 'i_owe';
+    const person = m[2];
+    const amt = parseFloat(m[3].replace(/,/g, '')) || 0;
+    const note = m[4] || '';
+    const id = addItem_('debt', { direction: dir, person: person, amount: amt, paidAmount: 0, dueDate: '', note: note });
+    return '✅ บันทึก ' + id + ' ' + (dir === 'owe_me' ? 'รอรับคืนจาก ' : 'ต้องจ่ายคืนให้ ') + person + ' ' + baht_(amt) + (note ? ' (' + note + ')' : '');
+  }
+  if ((m = t.match(/^ปิดหนี้\s*(D\d+)$/i))) {
+    f = findItem_(m[1]);
+    if (!f) return '❌ ไม่พบรายการ ' + m[1].toUpperCase();
+    updateItem_('debt', f.id, { paidAmount: f.item.amount, status: 'done' });
+    return '✅ ปิดยอดหนี้ ' + f.id + ' (' + f.item.person + ') เรียบร้อยครับ';
+  }
+
+  /* --- คำสั่งคลังลิงก์ --- */
+  if ((m = t.match(/^(?:คลังลิงก์|ลิงก์|หาลิงก์)(?:\s+(.+))?$/))) {
+    const kw = (m[1] || '').toLowerCase();
+    let list = readAll_('Links');
+    if (kw) {
+      list = list.filter(function (l) {
+        return String(l.title).toLowerCase().includes(kw) ||
+          String(l.category).toLowerCase().includes(kw) ||
+          String(l.note).toLowerCase().includes(kw);
+      });
+    }
+    if (!list.length) return kw ? '🔍 ไม่พบลิงก์ที่ตรงกับ "' + kw + '"' : '🔗 คลังลิงก์ยังว่างอยู่ครับ พิมพ์: บันทึกลิงก์ ชื่อ | URL | หมวด';
+    return '🔗 คลังลิงก์ (' + list.length + ' รายการ)\n\n' +
+      list.slice(-15).map(function (l) { return '• ' + l.id + ' [' + l.category + '] ' + l.title + '\n  ' + l.url; }).join('\n');
+  }
+  if ((m = t.match(/^บันทึกลิงก์\s+(.+)$/))) {
+    const parts = m[1].split('|').map(function (s) { return s.trim(); });
+    if (parts.length < 2 || !parts[1]) return '⚠️ รูปแบบ: บันทึกลิงก์ ชื่อเรื่อง | https://... | หมวดหมู่';
+    const id = addItem_('link', { title: parts[0], url: parts[1], category: parts[2] || 'ทั่วไป', note: parts[3] || '' });
+    return '✅ บันทึกลิงก์ ' + id + ' "' + parts[0] + '" เรียบร้อยครับ';
+  }
+
+  /* --- คำสั่งสุขภาพ --- */
+  if (/^(สุขภาพ|บันทึกสุขภาพ)$/.test(t)) {
+    const list = readAll_('Health').slice(-7).reverse();
+    if (!list.length) return '🩺 ยังไม่มีบันทึกสุขภาพครับ พิมพ์:\nจดสุขภาพ นอน 7.5 | อาการ ปกติ | ยา ไม่มี';
+    return '🩺 บันทึกสุขภาพ 7 รายการล่าสุด\n\n' +
+      list.map(function (h) {
+        return '• ' + fmt_(h.date) + ': นอน ' + (h.sleepHours || '-') + ' ชม.' +
+          (h.mood ? ' · ' + h.mood : '') +
+          (h.symptom ? ' · อาการ: ' + h.symptom : '') +
+          (h.medication ? ' · ยา: ' + h.medication : '');
+      }).join('\n');
+  }
+  if ((m = t.match(/^จดสุขภาพ\s+(.+)$/))) {
+    const raw = m[1];
+    const sm = raw.match(/นอน\s*([0-9.]+)/);
+    const sym = raw.match(/อาการ\s*([^|]+)/);
+    const med = raw.match(/ยา\s*([^|]+)/);
+    const id = addItem_('health', {
+      date: today,
+      sleepHours: sm ? sm[1] : '',
+      mood: sym ? 'มีอาการ' : 'ปกติ',
+      symptom: sym ? sym[1].trim() : '',
+      medication: med ? med[1].trim() : '',
+      note: (!sm && !sym && !med) ? raw : ''
+    });
+    return '✅ บันทึกสุขภาพ ' + id + ' วันนี้เรียบร้อยครับ (นอน ' + (sm ? sm[1] : '-') + ' ชม.)';
+  }
+
+  /* --- คำสั่งปันผล & แลกเงิน & บัญชีด่วน --- */
+  if (/^(ปันผล|ดูปันผล)$/.test(t)) {
+    const divs = readAll_('Dividends').slice(-10).reverse();
+    if (!divs.length) return '💵 ยังไม่มีรายการปันผลหุ้นอเมริกาครับ';
+    const sumNet = readAll_('Dividends').reduce(function (s, d) { return s + (Number(d.netUsd) || 0); }, 0);
+    return '💵 ปันผลหุ้นอเมริกาล่าสุด (สะสมสุทธิ ' + usd_(sumNet) + ')\n\n' +
+      divs.map(function (d) {
+        return '• ' + d.id + ' ' + d.ticker + ' (' + fmt_(d.payDate) + '): สุทธิ ' + usd_(d.netUsd) +
+          (d.taxWithheld === '1' ? ' [หัก 15% แล้ว]' : ' [ยังไม่หักภาษี]');
+      }).join('\n');
+  }
+  if (/^(เช็กปันผล|เช็คปันผล|ดึงปันผล)$/.test(t)) {
+    const res = autoCheckUsDividends();
+    return res.added > 0 ? '✅ พบปันผลใหม่ ' + res.added + ' รายการ:\n' + res.items.join('\n') : '🔎 ตรวจสอบปันผลหุ้นอเมริกาแล้ว ยังไม่มีรอบปันผลใหม่เพิ่มครับ';
+  }
+  if ((m = t.match(/^แลกเงิน\s+([0-9,.]+)\s*(?:usd|ดอล)?\s+([0-9,.]+)(?:\s+(.+))?$/i))) {
+    const uAmt = parseFloat(m[1].replace(/,/g, '')) || 0;
+    const thbAmt = parseFloat(m[2].replace(/,/g, '')) || 0;
+    const id = addItem_('usd', { date: today, type: 'exchange', amountUsd: uAmt, thbAmount: thbAmt, note: m[3] || '' });
+    return '💱 บันทึก ' + id + ' แลกเงินจากไทยไปดอล ' + usd_(uAmt) + ' (ตัดบัญชีไทย ' + baht_(thbAmt) + ') เรียบร้อยครับ';
+  }
+  if ((m = t.match(/^(จ่าย|รับ)\s+(.+?)\s+([0-9,.]+)$/))) {
+    const isInc = m[1] === 'รับ';
+    const amt = parseFloat(m[3].replace(/,/g, '')) || 0;
+    const id = addItem_('money', {
+      date: today,
+      type: isInc ? 'income' : 'expense',
+      category: isInc ? 'รายรับทั่วไป' : 'อื่น ๆ',
+      title: m[2].trim(),
+      amount: String(amt)
+    });
+    return '✅ บันทึก ' + id + ' ' + (isInc ? 'รายรับ' : 'รายจ่าย') + ' "' + m[2].trim() + '" ' + baht_(amt) + ' ครับ';
+  }
+
+  if ((m = t.match(/^(?:สรุป|บัญชี|รายรับรายจ่าย)\s*(เดือนนี้|เดือนที่แล้ว|วันนี้)?$/))) return moneyReport_(m[1] || 'เดือนนี้');
+  if (/^วันนี้ใช้(เท่าไหร่|เท่าไร)/.test(t)) return moneyReport_('วันนี้');
+
+  if (/^(งานค้าง|งาน)$/.test(t)) {
+    const a = openTasks_();
+    return a.length ? '📋 งานที่ยังไม่เสร็จ ' + a.length + ' รายการ\n\n' + a.map(function (x) { return lineOf_('task', x, today); }).join('\n') : '🎉 ไม่มีงานค้างเลยครับ';
+  }
+  if (/^(เวรค้าง|เวร|แลกเวร)$/.test(t)) {
+    const a = openSwaps_();
+    return a.length ? '🔄 เวรที่ยังไม่แลกคืน ' + a.length + ' รายการ\n\n' + a.map(function (x) { return lineOf_('swap', x, today); }).join('\n') : '🎉 ไม่มีเวรค้างแลกคืนครับ';
+  }
+  if (/^วันนี้$/.test(t)) {
+    const a = digest_(0);
+    return a.length ? '📅 วันนี้ (' + fmt_(today) + ')\n\n' + a.join('\n') : '📅 วันนี้ไม่มีอะไรครบกำหนดครับ';
+  }
+  if (/^(7 ?วันนี้|7 ?วัน|สัปดาห์นี้|อาทิตย์นี้)$/.test(t)) {
+    const a = digest_(7);
+    return a.length ? '🗓 7 วันข้างหน้า\n\n' + a.join('\n') : '🗓 7 วันนี้ว่างครับ';
+  }
+  if (/^(งานสำคัญ|วันสำคัญ)$/.test(t)) {
+    const a = upcomingEvents_();
+    return a.length ? '⭐ วันสำคัญที่จะถึง\n\n' + a.map(function (x) { return lineOf_('event', x, today); }).join('\n') : '⭐ ยังไม่มีวันสำคัญที่จะถึงครับ';
+  }
+
+  // ส่งต่อให้ AI Gemini (gemini-3.5-flash-lite)
+  const aiPrompt = t.replace(/^ถาม\s+/, '');
+  try {
+    const ans = askGemini_(aiPrompt);
+    return '✨ Gemini:\n' + ans;
+  } catch (aiErr) {
+    return '⚠️ ยังใช้ AI Gemini ไม่ได้: ' + (aiErr.message || aiErr) + '\n\nพิมพ์ "ช่วยเหลือ" เพื่อดูคำสั่งพื้นฐานครับ';
   }
 }
-async function testLine(){
-  try{const j=await api('testLine');toast(j.ok?'ส่งแล้ว เช็คในไลน์ครับ':'ส่งไม่สำเร็จ')}
-  catch(e){toast(e.message)}
+
+function handleLine_(body) {
+  (body.events || []).forEach(function (ev) {
+    if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text') return;
+    const uid = ev.source && ev.source.userId;
+    const text = ev.message.text || '';
+    const owner = prop_('OWNER_USER_ID');
+    const bind = text.trim().match(/^ผูก\s+(\S+)/);
+    if (bind) {
+      if (bind[1] === prop_('API_KEY')) {
+        PropertiesService.getScriptProperties().setProperty('OWNER_USER_ID', uid);
+        reply_(ev.replyToken, '🔗 ผูกบัญชีเรียบร้อยครับ จากนี้เลขาจะแจ้งเตือนมาที่แชตนี้\n\n' + helpText_());
+      } else reply_(ev.replyToken, '❌ รหัสไม่ถูกต้องครับ');
+      return;
+    }
+    if (!owner || uid !== owner) {
+      reply_(ev.replyToken, '🔒 ยังไม่ได้ผูกบัญชี พิมพ์: ผูก ตามด้วยรหัสผ่านที่ตั้งไว้ในเว็บ');
+      return;
+    }
+    let r;
+    try { r = handleCommand_(text); } catch (err) { r = '⚠️ เกิดข้อผิดพลาด: ' + (err.message || err); }
+    if (typeof r === 'string') reply_(ev.replyToken, r); else reply_(ev.replyToken, r.text, r.extra);
+  });
 }
 
-/* ===== การทำงานร่วม ===== */
-async function save(type,d){try{await api('add',{type,data:d});toast('บันทึกแล้ว');await reload()}catch(e){toast(e.message)}}
-async function setStatus(type,id,status){try{await api('update',{type,id,data:{status}});await reload()}catch(e){toast(e.message)}}
-async function del(type,id){if(!confirm('ลบรายการ '+id+' ?'))return;try{await api('delete',{type,id});await reload()}catch(e){toast(e.message)}}
-
-function go(nextTab){
-  tab=nextTab;
-  if(nextTab!=='settings'){pref.tab=nextTab;savePref()}
-  render();
-  if(tab==='settings'&&cfg.url&&cfg.key){api('getSettings').then(s=>{settings=s;render()}).catch(()=>{})}
+/* ---------- สลิป / QR: เก็บใน Drive + อ่านยอดด้วย OCR ---------- */
+function parseSlip_(text) {
+  const t = String(text || '');
+  let amount = null, m;
+  const re = /(?:จำนวนเงิน|จำนวน|ยอดเงิน|ยอดโอน|Amount)\s*[:：]?\s*(?:THB|บาท|฿)?\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i;
+  if ((m = t.match(re))) amount = parseFloat(m[1].replace(/,/g, ''));
+  if (amount === null || isNaN(amount) || amount <= 0) {
+    const nums = (t.match(/[0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2}/g) || [])
+      .map(function (x) { return parseFloat(x.replace(/,/g, '')); }).filter(function (x) { return x > 0; });
+    amount = nums.length ? Math.max.apply(null, nums) : null;
+  }
+  let date = null;
+  const dm = t.match(/(\d{1,2})\s*([ก-๛.]{2,10})\s*(\d{2,4})/);
+  if (dm) {
+    const mo = monthIdx_(dm[2]);
+    if (mo >= 0) { let y = +dm[3]; if (y < 100) y += 2500; if (y > 2400) y -= 543; date = ymd_(y, mo, +dm[1]); }
+  }
+  return { amount: amount, date: date, text: t.slice(0, 600) };
 }
 
-function renderNav(){
-  const w=computeWealth();
-  const counts={
-    task:data.tasks.filter(t=>t.status==='open').length,
-    swap:data.swaps.filter(s=>s.status!=='done').length,
-    event:data.events.filter(e=>diff(e.date,serverToday)>=0).length,
-    stock:w.holdings.length,
-    debt:data.debts.filter(d=>d.status!=='done').length,
-    link:data.links.length
+function slipFolder_() {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty('SLIP_FOLDER');
+  if (id) { try { Drive.Files.get(id, { fields: 'id' }); return id; } catch (e) {} }
+  const f = Drive.Files.create({ name: 'เลขา-สลิป', mimeType: 'application/vnd.google-apps.folder' });
+  p.setProperty('SLIP_FOLDER', f.id);
+  return f.id;
+}
+
+function uploadQr_(b64, mime) {
+  const bytes = Utilities.base64Decode(b64);
+  const ext = mime === 'image/png' ? 'png' : 'jpg';
+  const fname = 'qr_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd_HHmmss') + '.' + ext;
+  const file = Drive.Files.create({ name: fname, parents: [slipFolder_()] }, Utilities.newBlob(bytes, mime, fname));
+  return {
+    qrId: file.id,
+    qrUrl: 'https://drive.google.com/file/d/' + file.id + '/view'
   };
-  $('#side-nav').innerHTML=NAV_ITEMS.map(n=>{
-    const c=counts[n.id];
-    return `<button class="nav-btn ${tab===n.id?'on':''}" onclick="go('${n.id}')">
-      <span class="nav-left"><span>${n.icon}</span><span>${n.label}</span></span>
-      ${c?`<span class="nav-cnt num">${c}</span>`:''}
-    </button>`;
-  }).join('');
-  $('#mob-nav').innerHTML=NAV_ITEMS.map(n=>`<button class="${tab===n.id?'on':''}" onclick="go('${n.id}')"><span>${n.icon}</span><span>${n.label}</span></button>`).join('');
 }
 
-function render(){
-  renderNav();
-  $('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';
-  const titles={
-    overview:['ภาพรวมสินทรัพย์ & ชีวิตประจำวัน','การ์ดรวมทุกเงิน (ไทย + ดอลต่างประเทศ + หุ้น US) และสรุปทุกโมดูล'],
-    stock:['พอร์ตหุ้นอเมริกา & ปันผล (Dividends)','บันทึกรายไม้ซื้อ/ขาย กรอกปันผลในอดีต ติ๊กหักภาษี 15% และตรวจปันผลอัตโนมัติ'],
-    usd:['เงินดอลลาร์ต่างประเทศ (USD Wallet)','แยกออกจากเงินไทย แลกเงินจากไทยไปดอลพร้อมตัดยอดบัญชีไทยอัตโนมัติ'],
-    money:['บัญชีเงินไทย (THB)','รายรับ-รายจ่าย สแกนสลิป OCR และรายการตัดยอดแลกเงิน'],
-    debt:['ติดตามหนี้สิน / เงินยืม','บันทึกยอดรอรับคืนและยอดที่ต้องจ่ายคืน'],
-    task:['งาน (Tasks)','จัดการงานค้างและแจ้งเตือนใน LINE'],
-    swap:['แลกเวร (Swaps)','ติ๊กครบทั้ง 2 ฝั่ง รายการจะปิดให้อัตโนมัติ'],
-    event:['วันสำคัญ (Events)','นัดหมาย สถานที่ ชุดที่ใส่ และเวลา'],
-    link:['คลังลิงก์และเอกสารสำคัญ','รวบรวมลิงก์ที่ใช้บ่อย ค้นหาได้ทันที'],
-    health:['บันทึกสุขภาพและการพักผ่อน','บันทึกชั่วโมงนอน อาการ และยาที่ใช้'],
-    gemini:['Gemini AI Assistant','ผู้ช่วยวิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล และข้อมูลทั้งหมด'],
-    settings:['ตั้งค่า (Settings)','เชื่อมต่อ API, LINE และ Gemini (gemini-3.5-flash-lite)']
-  };
-  const [pt,ps]=titles[tab]||['เลขาส่วนตัว',''];
-  $('#page-title').textContent=pt;
-  $('#page-sub').textContent=ps;
-
-  const views={
-    overview:viewOverview,
-    stock:viewStock,
-    usd:viewUsd,
-    money:viewMoney,
-    debt:viewDebt,
-    task:viewTask,
-    swap:viewSwap,
-    event:viewEvent,
-    link:viewLink,
-    health:viewHealth,
-    gemini:viewGemini,
-    settings:viewSettings
-  };
-  $('#main').innerHTML=(views[tab]||viewOverview)();
+function uploadSlip_(b64, mime) {
+  const bytes = Utilities.base64Decode(b64);
+  const ext = mime === 'image/png' ? 'png' : 'jpg';
+  const fname = 'slip_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd_HHmmss') + '.' + ext;
+  const out = { slipId: '', slipUrl: '', amount: null, date: null, text: '', error: '' };
+  const file = Drive.Files.create({ name: fname, parents: [slipFolder_()] }, Utilities.newBlob(bytes, mime, fname));
+  out.slipId = file.id;
+  out.slipUrl = 'https://drive.google.com/file/d/' + file.id + '/view';
+  try {
+    const doc = Drive.Files.create({ name: 'ocr_tmp', mimeType: 'application/vnd.google-apps.document' },
+      Utilities.newBlob(bytes, mime, fname), { ocrLanguage: 'th' });
+    const text = DocumentApp.openById(doc.id).getBody().getText();
+    try { Drive.Files.remove(doc.id); } catch (e2) {}
+    const p = parseSlip_(text);
+    out.amount = p.amount; out.date = p.date; out.text = p.text;
+  } catch (e) { out.error = String(e.message || e); }
+  return out;
 }
 
-render();
-if(cfg.url&&cfg.key)reload();
-</script>
-</body>
-</html>
+/* ---------- Web App (API) ---------- */
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function doGet() { return json_({ ok: true, msg: 'เลขา LINE v5 พร้อมใช้งาน' }); }
+
+function doPost(e) {
+  let body;
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
+  if (body.events) { try { handleLine_(body); } catch (err) { Logger.log(err); } return json_({ ok: true }); }
+  if (!body.key || body.key !== prop_('API_KEY')) return json_({ ok: false, error: 'รหัสผ่านไม่ถูกต้อง' });
+  try {
+    switch (body.action) {
+      case 'list': {
+        const stocks = readAll_('Stocks');
+        const tickers = stocks.map(function (s) { return s.ticker; });
+        const mkt = fetchMarketData_(tickers);
+        return json_({
+          ok: true,
+          tasks: readAll_('Tasks'),
+          swaps: readAll_('Swaps'),
+          events: readAll_('Events'),
+          money: readAll_('Money'),
+          stocks: stocks,
+          dividends: readAll_('Dividends'),
+          usdWallet: readAll_('UsdWallet'),
+          debts: readAll_('Debts'),
+          links: readAll_('Links'),
+          health: readAll_('Health'),
+          market: mkt,
+          today: today_()
+        });
+      }
+      case 'refreshMarket': {
+        const stocks = readAll_('Stocks');
+        const mkt = fetchMarketData_(stocks.map(function (s) { return s.ticker; }));
+        return json_({ ok: true, market: mkt });
+      }
+      case 'checkDividends': {
+        const res = autoCheckUsDividends();
+        return json_({ ok: true, added: res.added, items: res.items });
+      }
+      case 'askGemini': {
+        const reply = askGemini_(body.prompt || '', body.context || '', body.geminiKey || '', body.geminiModel || '');
+        return json_({ ok: true, reply: reply });
+      }
+      case 'add': return json_({ ok: true, id: addItem_(body.type, body.data || {}) });
+      case 'update': updateItem_(body.type, body.id, body.data || {}); return json_({ ok: true });
+      case 'delete': deleteItem_(body.type, body.id); return json_({ ok: true });
+      case 'uploadQr': return json_(Object.assign({ ok: true }, uploadQr_(body.image, body.mime || 'image/jpeg')));
+      case 'uploadSlip': return json_(Object.assign({ ok: true }, uploadSlip_(body.image, body.mime || 'image/jpeg')));
+      case 'getSettings':
+        return json_({
+          ok: true,
+          hasToken: !!prop_('LINE_TOKEN'),
+          linked: !!prop_('OWNER_USER_ID'),
+          hour: Number(prop_('HOUR') || 8),
+          hasGeminiKey: !!prop_('GEMINI_API_KEY'),
+          geminiModel: prop_('GEMINI_MODEL') || 'gemini-3.5-flash-lite'
+        });
+      case 'saveSettings': {
+        const p = PropertiesService.getScriptProperties();
+        if (body.lineToken) p.setProperty('LINE_TOKEN', String(body.lineToken).trim());
+        if (body.hour !== undefined && body.hour !== '') { p.setProperty('HOUR', String(body.hour)); installTrigger_(Number(body.hour)); }
+        if (body.geminiKey !== undefined) {
+          const gk = String(body.geminiKey || '').trim();
+          if (gk) p.setProperty('GEMINI_API_KEY', gk);
+        }
+        if (body.geminiModel) p.setProperty('GEMINI_MODEL', String(body.geminiModel).trim());
+        return json_({ ok: true });
+      }
+      case 'testLine': return json_({ ok: push_('✅ ทดสอบจากเลขา: เชื่อมต่อสำเร็จครับ') });
+      default: return json_({ ok: false, error: 'unknown action' });
+    }
+  } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
+}
+
+function resetCounters() {
+  const p = PropertiesService.getScriptProperties();
+  Object.keys(SCHEMA).forEach(function (n) {
+    let max = 0;
+    readAll_(n).forEach(function (r) { max = Math.max(max, parseInt(String(r.id).slice(1), 10) || 0); });
+    p.setProperty('CNT_' + SCHEMA[n].prefix, String(max));
+    Logger.log(n + ': รหัสถัดไปจะเป็น ' + SCHEMA[n].prefix + (max + 1));
+  });
+}
