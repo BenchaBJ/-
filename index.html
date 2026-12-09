@@ -1,71 +1,114 @@
-
-
-
-ไอคอน HTML
-index-v6
 <!doctype html>
-<html lang="th">
+<html lang="th" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เลขาส่วนตัว · Bento Workspace + Gemini</title>
+<title>Wealth & Life OS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#0e0c0b;
-  --panel:#151210;
-  --card:#1b1715;
-  --card-2:#231e1b;
-  --ink:#f5efe8;
-  --mute:#a69b91;
-  --line:#2d2622;
-  --acc:#e06d53;
-  --acc-2:#f09a59;
-  --acc-ink:#190c08;
-  --ok:#48b87a;
-  --ok-bg:rgba(72,184,122,.14);
-  --warn:#f06d5e;
-  --warn-bg:rgba(240,109,94,.16);
-  --chip:#28221e;
-  --ring-track:#2d2622;
+:root,
+[data-theme="dark"]{
+  --bg:#09090b;
+  --panel:#111114;
+  --card:#16161a;
+  --card-2:#1e1e24;
+  --ink:#fafafa;
+  --mute:#a1a1aa;
+  --line:#27272a;
+  --acc:#f97316;
+  --acc-2:#fb923c;
+  --acc-ink:#140a04;
+  --ok:#22c55e;
+  --ok-bg:rgba(34,197,94,.14);
+  --warn:#ef4444;
+  --warn-bg:rgba(239,68,68,.15);
+  --chip:#222228;
+  --shadow:0 8px 24px rgba(0,0,0,.28);
+}
+[data-theme="light"]{
+  --bg:#f4f4f5;
+  --panel:#ffffff;
+  --card:#ffffff;
+  --card-2:#f8fafc;
+  --ink:#09090b;
+  --mute:#71717a;
+  --line:#e4e4e7;
+  --acc:#ea580c;
+  --acc-2:#f97316;
+  --acc-ink:#ffffff;
+  --ok:#16a34a;
+  --ok-bg:rgba(22,163,74,.12);
+  --warn:#dc2626;
+  --warn-bg:rgba(220,38,38,.12);
+  --chip:#f1f5f9;
+  --shadow:0 6px 20px rgba(15,23,42,.06);
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans','Noto Sans Thai',system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans','Noto Sans Thai',system-ui,sans-serif;line-height:1.48;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
 .num{font-variant-numeric:tabular-nums}
 
-/* App Shell */
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+/* ===== Lamp Login Overlay (Clip 2) ===== */
+.auth-screen{position:fixed;inset:0;z-index:200;background:#09090b;color:#fafafa;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.auth-screen.hidden{display:none}
+.auth-wrap{display:flex;align-items:center;justify-content:center;gap:54px;max-width:860px;width:100%;flex-wrap:wrap}
+.lamp-zone{position:relative;width:240px;height:360px;display:flex;flex-direction:column;align-items:center;user-select:none}
+.lamp-glow{position:absolute;top:115px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.32) 0%,rgba(249,115,22,.12) 45%,transparent 72%);opacity:0;transition:opacity .45s ease;pointer-events:none}
+.lamp-zone.lit .lamp-glow{opacity:1}
+.lamp-svg{width:210px;height:330px;overflow:visible;position:relative;z-index:2}
+.lamp-shade{fill:#3f3f46;transition:fill .35s ease,filter .35s ease}
+.lamp-zone.lit .lamp-shade{fill:#fde68a;filter:drop-shadow(0 0 22px rgba(253,224,71,.65))}
+.lamp-bulb{fill:#52525b;transition:fill .3s ease}
+.lamp-zone.lit .lamp-bulb{fill:#fef08a}
+.lamp-cord-hit{cursor:pointer}
+.lamp-pull-group{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.lamp-pull-group.pulling{transform:translateY(22px)}
+.lamp-hint{margin-top:4px;font-size:.82rem;color:#a1a1aa;letter-spacing:.02em;text-align:center}
+
+.auth-card{width:100%;max-width:380px;background:#141418;border:1px solid #27272a;border-radius:22px;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.6);opacity:.26;transform:translateY(8px);pointer-events:none;transition:opacity .4s ease,transform .4s ease,border-color .4s ease,box-shadow .4s ease}
+.auth-screen.lit .auth-card{opacity:1;transform:translateY(0);pointer-events:auto;border-color:rgba(250,204,21,.42);box-shadow:0 24px 64px rgba(0,0,0,.7),0 0 36px rgba(250,204,21,.12)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0d0d10;padding:4px;border-radius:12px;border:1px solid #27272a;margin-bottom:16px}
+.auth-tab{border:0;background:transparent;color:#a1a1aa;font:inherit;font-size:.86rem;font-weight:600;padding:8px;border-radius:9px;cursor:pointer;transition:.16s}
+.auth-tab.on{background:#facc15;color:#141105}
+.auth-tab:disabled{opacity:.42;cursor:not-allowed}
+.auth-card h2{margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#fafafa}
+.auth-card label{display:block;font-size:.8rem;color:#a1a1aa;margin:10px 0 4px}
+.auth-card input{width:100%;background:#09090b;border:1px solid #27272a;color:#fafafa;border-radius:11px;padding:10px 12px;font:inherit;font-size:.92rem;outline:none}
+.auth-card input:focus{border-color:#facc15}
+.auth-submit{width:100%;margin-top:16px;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;background:linear-gradient(135deg,#fde047,#f59e0b);color:#181204;transition:.16s}
+.auth-submit:hover{filter:brightness(1.06)}
+.auth-err{margin-top:10px;font-size:.82rem;color:#f87171;min-height:18px}
+
+/* ===== App Shell (Minimal Clip 1 Style) ===== */
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
 .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px}
-.brand-badge{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);display:grid;place-items:center;font-weight:700;font-size:1.05rem;box-shadow:0 6px 20px rgba(224,109,83,.25)}
+.brand-badge{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:700;font-size:1rem}
 .brand-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
-.brand-sub{font-size:.74rem;color:var(--mute)}
 .nav-list{display:flex;flex-direction:column;gap:3px}
-.nav-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid transparent;background:transparent;color:var(--mute);padding:9px 11px;border-radius:12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left;transition:.16s}
-.nav-btn:hover{background:var(--card);color:var(--ink)}
-.nav-btn.on{background:linear-gradient(135deg,rgba(224,109,83,.2),rgba(240,154,89,.1));color:var(--ink);border-color:rgba(224,109,83,.42);font-weight:600}
+.nav-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid transparent;background:transparent;color:var(--mute);padding:9px 11px;border-radius:11px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left;transition:.15s}
+.nav-btn:hover{background:var(--card-2);color:var(--ink)}
+.nav-btn.on{background:var(--card-2);color:var(--ink);border-color:var(--line);font-weight:600}
 .nav-left{display:flex;align-items:center;gap:9px}
 .nav-cnt{font-size:.72rem;background:var(--chip);color:var(--mute);padding:2px 7px;border-radius:999px}
 .nav-btn.on .nav-cnt{background:var(--acc);color:var(--acc-ink);font-weight:700}
-.side-foot{margin-top:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.78rem;color:var(--mute)}
+.side-foot{margin-top:auto;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.78rem;color:var(--mute)}
 .side-foot strong{color:var(--ink);display:block;margin-bottom:2px}
 
-.main-area{min-width:0;padding:22px 26px 48px;max-width:1280px;width:100%;margin:0 auto}
+.main-area{min-width:0;padding:20px 26px 48px;max-width:1320px;width:100%;margin:0 auto}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.topbar h1{margin:0;font-size:1.45rem;font-weight:700;letter-spacing:-.02em}
-.topbar p{margin:2px 0 0;color:var(--mute);font-size:.86rem}
+.topbar h1{margin:0;font-size:1.42rem;font-weight:700;letter-spacing:-.02em}
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* Mobile Nav */
-.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(21,18,16,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px;z-index:20;overflow-x:auto;gap:4px}
-.mob-nav button{flex:0 0 auto;min-width:62px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.68rem;padding:6px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-.mob-nav button.on{color:var(--acc-2);font-weight:700;background:rgba(224,109,83,.14)}
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px;z-index:20;overflow-x:auto;gap:4px}
+.mob-nav button{flex:0 0 auto;min-width:60px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:.68rem;padding:6px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.mob-nav button.on{color:var(--acc);font-weight:700;background:var(--chip)}
 
-/* Bento Grids */
-.bento-2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
-.bento-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.bento-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+/* Grids */
+.bento-2{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-bottom:14px}
+.bento-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.bento-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 @media (max-width:980px){
   .bento-2,.bento-3{grid-template-columns:1fr}
   .bento-4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -78,42 +121,42 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'
   .bento-4{grid-template-columns:1fr 1fr}
 }
 
-/* Cards & KPIs */
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.98rem;margin-bottom:10px;flex-wrap:wrap}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:4px}
-.kpi.hero{background:linear-gradient(145deg,rgba(224,109,83,.18),rgba(240,154,89,.08));border-color:rgba(224,109,83,.45)}
-.kpi .k-lbl{font-size:.78rem;color:var(--mute)}
-.kpi .k-val{font-size:1.42rem;font-weight:700;letter-spacing:-.02em}
-.kpi .k-sub{font-size:.78rem;color:var(--mute)}
+/* Minimal Cards & KPIs (Clip 1) */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.96rem;margin-bottom:12px;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.kpi.hero{border-color:rgba(249,115,22,.45)}
+.kpi .k-lbl{font-size:.8rem;color:var(--mute);font-weight:600}
+.kpi .k-val{font-size:1.52rem;font-weight:700;letter-spacing:-.02em}
 
-/* Ring & Bars */
-.ring-wrap{display:flex;align-items:center;gap:16px}
-.ring{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;position:relative}
-.ring::before{content:"";width:56px;height:56px;border-radius:50%;background:var(--card);position:absolute}
-.ring span{position:relative;z-index:1;font-size:.9rem;font-weight:700}
+/* Sub-Switcher Tabs (บัญชี & งาน) */
+.sub-tabs{display:inline-flex;gap:6px;background:var(--panel);border:1px solid var(--line);padding:5px;border-radius:14px;margin-bottom:16px;flex-wrap:wrap}
+.sub-tab-btn{border:0;background:transparent;color:var(--mute);font:inherit;font-size:.88rem;font-weight:600;padding:8px 15px;border-radius:10px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.sub-tab-btn:hover{color:var(--ink)}
+.sub-tab-btn.on{background:var(--acc);color:var(--acc-ink)}
 
-.bar-row{margin:8px 0}
-.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:4px;gap:8px}
+/* Bars & Charts */
+.bar-row{margin:9px 0}
+.bar-head{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:5px;gap:8px}
 .bar-track{height:8px;border-radius:999px;background:var(--chip);overflow:hidden}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+.bar-fill{height:100%;border-radius:999px;background:var(--acc)}
 
-.vbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:124px;padding-top:12px}
+.vbars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:132px;padding-top:12px}
 .vbar-col{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:5px}
-.vbar-pair{display:flex;align-items:flex-end;gap:3px;height:86px;width:100%;justify-content:center}
-.vbar{width:10px;border-radius:6px 6px 2px 2px;min-height:3px;transition:.25s}
+.vbar-pair{display:flex;align-items:flex-end;gap:4px;height:94px;width:100%;justify-content:center}
+.vbar{width:11px;border-radius:5px 5px 2px 2px;min-height:3px;transition:.25s}
 .vbar.inc-b{background:var(--ok)}
-.vbar.exp-b{background:linear-gradient(180deg,var(--acc-2),var(--acc))}
+.vbar.exp-b{background:var(--acc)}
 .vbar-lbl{font-size:.72rem;color:var(--mute)}
 
 /* Gemini Box */
-.ai-box{background:linear-gradient(145deg,rgba(224,109,83,.11),rgba(240,154,89,.05));border:1px solid rgba(224,109,83,.35);border-radius:18px;padding:16px;margin-bottom:14px}
-.ai-reply{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.9rem;white-space:pre-line;line-height:1.6}
+.ai-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.ai-reply{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.9rem;white-space:pre-line;line-height:1.6}
 .ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 
 /* Forms */
 label{display:block;font-size:.82rem;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 11px;outline:none}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:58px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -121,16 +164,22 @@ textarea{min-height:58px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips label,.chk{display:flex;align-items:center;gap:6px;margin:0;background:var(--chip);color:var(--ink);padding:6px 11px;border-radius:999px;font-size:.82rem;cursor:pointer;border:1px solid transparent}
 .chips input,.chk input{width:auto;accent-color:var(--acc)}
-.chk{border-radius:11px;padding:8px 12px;font-size:.88rem}
+.chk{border-radius:10px;padding:8px 12px;font-size:.88rem}
+
+/* Multi-date picker chips */
+.date-pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.date-pill{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+.date-pill button{border:0;background:transparent;color:var(--warn);font-weight:700;cursor:pointer;padding:0 2px;font-size:.9rem}
 
 /* Buttons & Tags */
-.btn{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-ink);border:0;border-radius:11px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;display:inline-flex;align-items:center;gap:6px}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;display:inline-flex;align-items:center;gap:6px;transition:.14s}
+.btn:hover{filter:brightness(1.06)}
 .btn.sm{margin-top:0;padding:7px 12px;font-size:.82rem;border-radius:9px}
-.btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:500;margin:0;padding:6px 11px;font-size:.82rem}
+.btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:600;margin:0;padding:6px 11px;font-size:.82rem}
 .btn.ghost.danger{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 
-.item h3{margin:0;font-size:.98rem;font-weight:600}
-.meta{font-size:.83rem;color:var(--mute)}
+.item h3{margin:0;font-size:.96rem;font-weight:600}
+.meta{font-size:.83rem;color:var(--mute);margin-top:2px}
 .tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);margin-left:6px;vertical-align:middle}
 .tag.late{background:var(--warn-bg);color:var(--warn)}
 .tag.buy,.tag.ok{background:var(--ok-bg);color:var(--ok)}
@@ -138,21 +187,19 @@ textarea{min-height:58px;resize:vertical}
 .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .ticks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .empty{color:var(--mute);text-align:center;padding:22px 10px;font-size:.88rem}
-.sub{font-size:.78rem;color:var(--mute);margin-top:4px}
-.hint{font-size:.78rem;color:var(--mute);margin:4px 0 0}
 details summary{cursor:pointer;color:var(--mute);margin:10px 0;font-size:.88rem}
-code{background:var(--chip);padding:2px 6px;border-radius:6px;font-size:.8rem;color:var(--acc-2)}
+code{background:var(--chip);padding:2px 6px;border-radius:6px;font-size:.8rem;color:var(--acc)}
 
 .seg{display:flex;gap:8px}
-.seg label{flex:1;justify-content:center;margin:0;padding:9px;border:1px solid var(--line);background:var(--panel);border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.9rem}
+.seg label{flex:1;justify-content:center;margin:0;padding:9px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.88rem}
 .seg input{width:auto}
-.seg label.on{border-color:var(--acc);background:rgba(224,109,83,.15);font-weight:700}
+.seg label.on{border-color:var(--acc);background:rgba(249,115,22,.12);font-weight:700}
 
 .inc{color:var(--ok)}
 .exp{color:var(--warn)}
 .money-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .money-amt{font-weight:700;white-space:nowrap;font-size:.98rem}
-.slipbox{border:1px dashed var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--panel)}
+.slipbox{border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center;background:var(--panel)}
 .slipbox img{max-width:100%;max-height:200px;border-radius:10px;margin-top:8px}
 
 .table-wrap{overflow-x:auto}
@@ -160,94 +207,126 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--mute);font-size:.76rem;font-weight:600}
 
-#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:600;font-size:.88rem}
-@media (min-width:781px){#toast{bottom:22px}}
-#toast.show{opacity:1}
-
-/* Modernized v3 Polish */
-body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transparent 42%), radial-gradient(circle at 90% 8%, rgba(240,154,89,.07), transparent 38%), var(--bg)}
-.sidebar{background:rgba(21,18,16,.88);backdrop-filter:blur(14px)}
-.card,.kpi{box-shadow:0 10px 28px rgba(0,0,0,.22);transition:border-color .18s ease, transform .18s ease, background .18s ease}
-.card:hover,.kpi:hover{border-color:rgba(240,154,89,.32)}
-.kpi.hero{box-shadow:0 14px 34px rgba(224,109,83,.18)}
-.btn{transition:transform .14s ease, filter .14s ease, box-shadow .14s ease}
-.btn:hover{transform:translateY(-1px);filter:brightness(1.04)}
-.btn:active{transform:translateY(0)}
-
-/* Calendar & Agenda Widget */
+/* Calendar Widget */
 .cal-grid-wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:14px;margin-bottom:14px}
 @media (max-width:980px){.cal-grid-wrap{grid-template-columns:1fr}}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .cal-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.74rem;color:var(--mute);font-weight:600;margin-bottom:6px}
 .cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.cal-day{min-height:54px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:.14s}
-.cal-day:hover{border-color:rgba(240,154,89,.45);background:var(--card-2)}
-.cal-day.muted{opacity:.38}
-.cal-day.is-today{border-color:var(--acc-2);box-shadow:inset 0 0 0 1px rgba(240,154,89,.45)}
-.cal-day.selected{background:linear-gradient(145deg,rgba(224,109,83,.24),rgba(240,154,89,.12));border-color:var(--acc)}
+.cal-day{min-height:52px;border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:.14s}
+.cal-day:hover{border-color:var(--acc)}
+.cal-day.muted{opacity:.35}
+.cal-day.is-today{border-color:var(--acc)}
+.cal-day.selected{background:rgba(249,115,22,.16);border-color:var(--acc)}
 .cal-num{font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;width:100%}
 .cal-today-pill{font-size:.62rem;background:var(--acc);color:var(--acc-ink);padding:1px 5px;border-radius:999px;font-weight:700}
 .cal-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
 .cal-dot{width:7px;height:7px;border-radius:50%}
-.cal-dot.task{background:var(--acc-2)}
+.cal-dot.task{background:var(--acc)}
 .cal-dot.event{background:var(--ok)}
-.cal-dot.swap{background:#76a9fa}
+.cal-dot.swap{background:#3b82f6}
 .agenda-list{display:flex;flex-direction:column;gap:8px}
-.agenda-item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.agenda-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .agenda-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:.9rem}
 
-
-/* Confirmation & Vajiravudh 19-Ray Loading Modal */
-.modal-backdrop{position:fixed;inset:0;background:rgba(10,8,7,.76);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
-.modal-backdrop.open{display:flex;animation:fadeIn .18s ease}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.modal-box{background:linear-gradient(160deg,#201b18,#151210);border:1px solid rgba(240,154,89,.38);border-radius:22px;max-width:440px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55);color:var(--ink)}
+/* Confirmation & Thai Flag Hoisting Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(9,9,11,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--line);border-radius:20px;max-width:430px;width:100%;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55);color:var(--ink)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.modal-head h3{margin:0;font-size:1.08rem;font-weight:700;color:var(--ink)}
-.confirm-rows{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.confirm-row{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;border-bottom:1px dashed rgba(255,255,255,.06);padding-bottom:6px}
+.modal-head h3{margin:0;font-size:1.05rem;font-weight:700}
+.confirm-rows{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.confirm-row{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;border-bottom:1px dashed var(--line);padding-bottom:6px}
 .confirm-row:last-child{border-bottom:0;padding-bottom:0}
 .confirm-row .c-k{color:var(--mute);flex-shrink:0}
 .confirm-row .c-v{font-weight:600;text-align:right;word-break:break-word}
 .modal-foot{display:flex;justify-content:flex-end;gap:10px}
 
-/* Thai Flag Hoisting & Glowing Quote Animation */
 .flag-stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px}
-.flag-scene{position:relative;width:270px;height:192px;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,rgba(45,104,196,.14),rgba(20,17,15,.85));border:1px solid rgba(255,255,255,.08)}
-.flag-pole{position:absolute;left:54px;bottom:10px;width:6px;height:172px;border-radius:999px;background:linear-gradient(90deg,#e6ebf2,#9aa5b4 55%,#5b6472);box-shadow:0 0 12px rgba(255,255,255,.18)}
-.flag-finial{position:absolute;left:50px;bottom:179px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b43c 65%,#9e6912);box-shadow:0 0 10px rgba(255,214,102,.55)}
-.flag-hoist-wrap{position:absolute;left:60px;bottom:14px;transform:translateY(0px);transition:transform .14s linear;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.flag-scene{position:relative;width:270px;height:192px;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,rgba(45,104,196,.16),rgba(18,18,22,.92));border:1px solid var(--line)}
+.flag-pole{position:absolute;left:54px;bottom:10px;width:6px;height:172px;border-radius:999px;background:linear-gradient(90deg,#e6ebf2,#9aa5b4 55%,#5b6472)}
+.flag-finial{position:absolute;left:50px;bottom:179px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f0b43c 65%,#9e6912)}
+.flag-hoist-wrap{position:absolute;left:60px;bottom:14px;transform:translateY(0px);transition:transform .14s linear}
 .thai-flag-svg{width:136px;height:90px;border-radius:4px;overflow:hidden;transform-origin:left center;animation:flagWave 1.15s ease-in-out infinite}
-@keyframes flagWave{
-  0%,100%{transform:skewY(-1.8deg) scaleX(1)}
-  50%{transform:skewY(2.2deg) scaleX(.985)}
-}
-.flag-quote-wrap{margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);width:100%}
-.flag-quote-text{font-size:.98rem;font-weight:700;line-height:1.55;color:#fff7d6;opacity:.12;text-shadow:0 0 0 rgba(255,224,130,0);transition:opacity .22s ease, text-shadow .22s ease, color .22s ease;word-break:break-word}
-.flag-quote-text.glow-mid{opacity:.62;text-shadow:0 0 10px rgba(255,214,102,.35)}
-.flag-quote-text.glow-full{opacity:1;color:#fffbe6;text-shadow:0 0 14px rgba(255,224,130,.75), 0 0 28px rgba(240,185,75,.45)}
-.flag-quote-sub{font-size:.76rem;color:var(--mute);margin-top:4px}
-.vajra-status{margin-top:8px;font-size:1.02rem;font-weight:700;letter-spacing:.01em;min-height:26px;color:var(--acc-2)}
-.vajra-status.done{color:#ffe07d;font-size:1.22rem;text-shadow:0 0 14px rgba(255,214,102,.65);animation:popDone .28s ease}
-@keyframes popDone{0%{transform:scale(.82);opacity:.4}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes flagWave{0%,100%{transform:skewY(-1.8deg) scaleX(1)}50%{transform:skewY(2.2deg) scaleX(.985)}}
+.flag-quote-wrap{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);width:100%}
+.flag-quote-text{font-size:.98rem;font-weight:700;line-height:1.55;color:#fff7d6;opacity:.12;transition:opacity .22s ease,text-shadow .22s ease;word-break:break-word}
+.flag-quote-text.glow-full{opacity:1;color:#fffbe6;text-shadow:0 0 14px rgba(255,224,130,.75),0 0 28px rgba(240,185,75,.45)}
+.vajra-status{margin-top:8px;font-size:1rem;font-weight:700;min-height:24px;color:var(--acc)}
+.vajra-status.done{color:#eab308;font-size:1.2rem}
 .vajra-counter{font-size:.78rem;color:var(--mute);margin-top:2px}
 
+#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:250;font-weight:600;font-size:.88rem}
+@media (min-width:781px){#toast{bottom:22px}}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
+
+<!-- ===== Lamp Login Overlay (Clip 2) ===== -->
+<div class="auth-screen" id="auth-screen">
+  <div class="auth-wrap">
+    <div class="lamp-zone" id="lamp-zone">
+      <div class="lamp-glow"></div>
+      <svg class="lamp-svg" viewBox="0 0 220 340" xmlns="http://www.w3.org/2000/svg">
+        <!-- ขาตั้งและฐานโคมไฟ -->
+        <rect x="105" y="135" width="10" height="175" rx="5" fill="#52525b"/>
+        <ellipse cx="110" cy="314" rx="56" ry="12" fill="#3f3f46"/>
+        <ellipse cx="110" cy="311" rx="46" ry="8" fill="#52525b"/>
+        <!-- หลอดไฟ -->
+        <circle class="lamp-bulb" cx="110" cy="142" r="14"/>
+        <!-- โป๊ะโคมไฟ -->
+        <polygon class="lamp-shade" points="58,52 162,52 188,140 32,140"/>
+        <!-- เชือกดึงเปิด-ปิดไฟ -->
+        <g class="lamp-cord-hit" onclick="toggleLamp()">
+          <line x1="146" y1="140" x2="146" y2="215" stroke="#a1a1aa" stroke-width="2.5"/>
+          <g class="lamp-pull-group" id="lamp-pull-group">
+            <circle cx="146" cy="221" r="7" fill="#facc15"/>
+            <rect x="130" y="200" width="32" height="42" fill="transparent"/>
+          </g>
+        </g>
+      </svg>
+      <div class="lamp-hint" id="lamp-hint">ดึงเชือกโคมไฟเพื่อเปิดสวิตช์</div>
+    </div>
+
+    <div class="auth-card" id="auth-card">
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab on" id="tab-signup" onclick="setAuthMode('signup')">Sign Up</button>
+        <button type="button" class="auth-tab" id="tab-login" onclick="setAuthMode('login')">Login</button>
+      </div>
+      <h2 id="auth-heading">Create Account</h2>
+
+      <label>Web App URL</label>
+      <input id="auth-url" placeholder="https://script.google.com/macros/s/.../exec" onchange="checkRemoteAccountStatus()">
+
+      <label>Username</label>
+      <input id="auth-user" placeholder="Username">
+
+      <div id="auth-email-wrap">
+        <label>Email</label>
+        <input id="auth-email" type="email" placeholder="name@example.com">
+      </div>
+
+      <label>Password</label>
+      <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')submitAuth()">
+
+      <button type="button" class="auth-submit" id="auth-btn" onclick="submitAuth()">Sign Up</button>
+      <div class="auth-err" id="auth-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Main Dashboard ===== -->
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-badge">L</div>
-      <div>
-        <div class="brand-title">เลขาส่วนตัว</div>
-        <div class="brand-sub">Bento Workspace v5</div>
-      </div>
+      <div class="brand-badge">W</div>
+      <div class="brand-title">Wealth & Life OS</div>
     </div>
     <nav class="nav-list" id="side-nav"></nav>
     <div class="side-foot" id="side-status">
-      <strong>สถานะการเชื่อมต่อ</strong>
+      <strong>สถานะ</strong>
       <span>กำลังตรวจสอบ...</span>
     </div>
   </aside>
@@ -256,11 +335,12 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
     <div class="topbar">
       <div>
         <h1 id="page-title">ภาพรวม</h1>
-        <p id="page-sub">สรุปสินทรัพย์รวม เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และชีวิตประจำวัน</p>
       </div>
       <div class="top-actions">
         <button class="btn ghost sm num" id="fx-toggle" onclick="toggleFx()">สกุลหุ้น: USD + THB</button>
-        <button class="btn ghost sm" onclick="reload(true)">↻ ซิงค์ข้อมูล</button>
+        <button class="btn ghost sm" id="theme-toggle" onclick="toggleTheme()">☀ โหมดสว่าง</button>
+        <button class="btn ghost sm" onclick="reload(true)">↻ ซิงค์</button>
+        <button class="btn ghost danger sm" onclick="logout()">Logout</button>
       </div>
     </div>
     <main id="main"></main>
@@ -284,14 +364,13 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
 </div>
 
 <div class="modal-backdrop" id="vajra-modal" role="dialog" aria-modal="true">
-  <div class="modal-box" style="max-width:400px;background:radial-gradient(circle at 50% 25%, rgba(45,104,196,.18), rgba(21,18,16,.98) 74%)">
+  <div class="modal-box" style="max-width:400px">
     <div class="flag-stage">
       <div class="flag-scene">
         <div class="flag-pole"></div>
         <div class="flag-finial"></div>
         <div class="flag-hoist-wrap" id="flag-hoist-wrap">
           <svg class="thai-flag-svg" viewBox="0 0 180 120" xmlns="http://www.w3.org/2000/svg">
-            <!-- แถบแดงบน-ล่าง (1/6), แถบขาว (1/6), แถบน้ำเงินตรงกลาง (2/6) -->
             <rect x="0" y="0" width="180" height="20" fill="#d92b2b"/>
             <rect x="0" y="20" width="180" height="20" fill="#f7f5f0"/>
             <rect x="0" y="40" width="180" height="40" fill="#233c7c"/>
@@ -303,11 +382,10 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
 
       <div class="flag-quote-wrap">
         <div class="flag-quote-text" id="flag-quote-display">“…”</div>
-        <div class="flag-quote-sub" id="flag-quote-author">กำลังสุ่มข้อความจากชีท Quotes…</div>
       </div>
 
-      <div class="vajra-status" id="vajra-status-text">กำลังเชิญธงขึ้นยอดเสาและบันทึกข้อมูล…</div>
-      <div class="vajra-counter num" id="vajra-counter-text">ระดับการเชิญธง 0%</div>
+      <div class="vajra-status" id="vajra-status-text">กำลังบันทึกข้อมูล…</div>
+      <div class="vajra-counter num" id="vajra-counter-text">0%</div>
     </div>
   </div>
 </div>
@@ -318,18 +396,17 @@ body{background:radial-gradient(circle at 12% 0%, rgba(224,109,83,.11), transpar
 const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const EXP_CATS=['อาหาร','เดินทาง','ของใช้ในบ้าน','ค่าที่พัก/เช่า','ค่าน้ำ-ไฟ-เน็ต-โทรศัพท์','สุขภาพ','ช้อปปิ้ง','บันเทิง','ครอบครัว','การศึกษา','แลกเงินต่างประเทศ','อื่น ๆ'];
 const INC_CATS=['เงินเดือน','รายได้เสริม','ได้รับโอน','อื่น ๆ'];
+
+/* ลำดับเมนูตามที่กำหนด:
+   1.ภาพรวม > 2.บัญชี > 3.พอร์ตหุ้น > 4.แลกเวร > 5.งาน > 6.สุขภาพ > 7.คลังลิงก์ > 8.Gemini AI > 9.ตั้งค่า */
 const NAV_ITEMS=[
   {id:'overview',icon:'◈',label:'ภาพรวม'},
-  {id:'stock',icon:'↗',label:'หุ้น & ปันผล US'},
-  {id:'usd',icon:'$',label:'เงินดอล (USD)'},
-  {id:'money',icon:'฿',label:'บัญชีไทย'},
-  {id:'debt',icon:'⇄',label:'หนี้สิน/ยืม'},
-  {id:'task',icon:'✓',label:'งาน'},
+  {id:'account',icon:'฿',label:'บัญชี'},
+  {id:'stock',icon:'↗',label:'พอร์ตหุ้น'},
   {id:'swap',icon:'↻',label:'แลกเวร'},
-  {id:'event',icon:'★',label:'วันสำคัญ'},
-  {id:'link',icon:'⌘',label:'คลังลิงก์'},
+  {id:'work',icon:'✓',label:'งาน'},
   {id:'health',icon:'♥',label:'สุขภาพ'},
-  {id:'quote',icon:'❝',label:'ชีทคำคม/ข้อความ'},
+  {id:'link',icon:'⌘',label:'คลังลิงก์'},
   {id:'gemini',icon:'✦',label:'Gemini AI'},
   {id:'settings',icon:'⚙',label:'ตั้งค่า'}
 ];
@@ -337,17 +414,23 @@ const NAV_ITEMS=[
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ===== ยึดการตั้งค่าตามเครื่อง (localStorage) ===== */
 const LS_CFG='sec_v5_cfg';
 const LS_PREF='sec_v5_pref';
 let cfg={};
-let pref={tab:'overview',showThb:true,geminiKey:'',geminiModel:'gemini-3.5-flash-lite'};
+let pref={tab:'overview',showThb:true,theme:'dark',loggedIn:false,username:'',geminiKey:'',geminiModel:'gemini-3.5-flash-lite'};
 try{cfg=JSON.parse(localStorage.getItem(LS_CFG)||'{}')}catch(e){}
 try{pref={...pref,...JSON.parse(localStorage.getItem(LS_PREF)||'{}')}}catch(e){}
 if(pref.geminiModel==='gemini-2.5-flash')pref.geminiModel='gemini-3.5-flash-lite';
 
 let data={tasks:[],swaps:[],events:[],money:[],stocks:[],dividends:[],usdWallet:[],debts:[],links:[],health:[],quotes:[],market:{usdThb:34,prices:{}}};
-let tab=(cfg.url&&cfg.key)?(pref.tab||'overview'):'settings';
+let tab=pref.tab||'overview';
+if(!NAV_ITEMS.some(n=>n.id===tab))tab='overview';
+
+let accountSub='money'; // 'money' | 'usd' | 'debt'
+let workSub='task';     // 'task' | 'event'
+let taskDates=[];       // เลือกวันได้หลายวันสำหรับงาน
+let eventDates=[];      // เลือกวันได้หลายวันสำหรับวันสำคัญ
+
 let serverToday=ymd(new Date());
 let slip=null;
 let monthSel=serverToday.slice(0,7);
@@ -362,6 +445,142 @@ let settings={};
 let aiLastReply='';
 let aiBusy=false;
 
+/* ===== Lamp Login & Account State ===== */
+let lampOn=false;
+let authMode='signup';
+let remoteHasAccount=false;
+
+function applyTheme(){
+  const th=pref.theme==='light'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',th);
+  const btn=$('#theme-toggle');
+  if(btn)btn.textContent=th==='dark'?'☀ โหมดสว่าง':'☾ โหมดมืด';
+}
+function toggleTheme(){
+  pref.theme=pref.theme==='light'?'dark':'light';
+  savePref();
+  applyTheme();
+}
+
+function toggleLamp(){
+  lampOn=!lampOn;
+  const pull=$('#lamp-pull-group');
+  pull.classList.add('pulling');
+  setTimeout(()=>pull.classList.remove('pulling'),220);
+  $('#lamp-zone').classList.toggle('lit',lampOn);
+  $('#auth-screen').classList.toggle('lit',lampOn);
+  $('#lamp-hint').textContent=lampOn?'เปิดไฟแล้ว กรอกข้อมูลด้านขวาได้เลย':'ดึงเชือกโคมไฟเพื่อเปิดสวิตช์';
+}
+
+function setAuthMode(mode){
+  if(mode==='signup'&&remoteHasAccount)return;
+  authMode=mode;
+  $('#tab-signup').classList.toggle('on',mode==='signup');
+  $('#tab-login').classList.toggle('on',mode==='login');
+  $('#auth-heading').textContent=mode==='signup'?'Create Account':'Welcome Back';
+  $('#auth-email-wrap').style.display=mode==='signup'?'block':'none';
+  $('#auth-btn').textContent=mode==='signup'?'Sign Up':'Login';
+  $('#auth-err').textContent='';
+}
+
+async function checkRemoteAccountStatus(){
+  const url=($('#auth-url').value||cfg.url||'').trim();
+  if(!url)return;
+  try{
+    const res=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'authStatus'})
+    });
+    const j=await res.json();
+    if(j&&j.ok){
+      remoteHasAccount=!!j.hasAccount;
+      const signupTab=$('#tab-signup');
+      if(remoteHasAccount){
+        signupTab.disabled=true;
+        signupTab.title='มีบัญชีในระบบแล้ว';
+        if(j.username&&!$('#auth-user').value)$('#auth-user').value=j.username;
+        setAuthMode('login');
+      }else{
+        signupTab.disabled=false;
+        setAuthMode('signup');
+      }
+    }
+  }catch(e){}
+}
+
+async function submitAuth(){
+  const url=$('#auth-url').value.trim();
+  const username=$('#auth-user').value.trim();
+  const email=$('#auth-email').value.trim();
+  const password=$('#auth-pass').value;
+  const errEl=$('#auth-err');
+  errEl.textContent='';
+
+  if(!url){errEl.textContent='กรุณากรอก Web App URL';return}
+  if(!username||!password){errEl.textContent='กรุณากรอก Username และ Password';return}
+  if(authMode==='signup'&&!email){errEl.textContent='กรุณากรอก Email';return}
+
+  const btn=$('#auth-btn');
+  btn.disabled=true;
+  try{
+    const action=authMode==='signup'?'authRegister':'authLogin';
+    const res=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action,username,email,password})
+    });
+    const j=await res.json();
+    if(!j.ok)throw new Error(j.error||'เข้าสู่ระบบไม่สำเร็จ');
+
+    cfg={url,key:j.apiKey};
+    localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+    pref.loggedIn=true;
+    pref.username=j.username||username;
+    savePref();
+
+    $('#auth-screen').classList.add('hidden');
+    toast('ยินดีต้อนรับ '+pref.username);
+    await reload();
+  }catch(e){
+    errEl.textContent=e.message;
+    if(String(e.message).includes('มีบัญชีผู้ใช้แล้ว')){
+      remoteHasAccount=true;
+      $('#tab-signup').disabled=true;
+      setAuthMode('login');
+    }
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+function logout(){
+  pref.loggedIn=false;
+  savePref();
+  lampOn=true;
+  $('#lamp-zone').classList.add('lit');
+  $('#auth-screen').classList.add('lit');
+  $('#auth-screen').classList.remove('hidden');
+  $('#auth-url').value=cfg.url||'';
+  $('#auth-user').value=pref.username||'';
+  $('#auth-pass').value='';
+  checkRemoteAccountStatus();
+  toast('ออกจากระบบแล้ว');
+}
+
+function initAuthGate(){
+  applyTheme();
+  if(pref.loggedIn&&cfg.url&&cfg.key){
+    $('#auth-screen').classList.add('hidden');
+    reload();
+  }else{
+    $('#auth-screen').classList.remove('hidden');
+    $('#auth-url').value=cfg.url||'';
+    $('#auth-user').value=pref.username||'';
+    if(cfg.url)checkRemoteAccountStatus();
+  }
+}
+
 function savePref(){localStorage.setItem(LS_PREF,JSON.stringify(pref))}
 function ymd(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
 function dnum(s){const a=String(s||'').slice(0,10).split('-');if(a.length<3)return 0;return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5}
@@ -375,7 +594,7 @@ function toggleFx(){pref.showThb=!pref.showThb;savePref();$('#fx-toggle').textCo
 
 /* ===== API ===== */
 async function api(action,payload={}){
-  if(!cfg.url||!cfg.key)throw new Error('ยังไม่ได้ตั้งค่า URL/รหัสผ่านของเครื่องนี้');
+  if(!cfg.url||!cfg.key)throw new Error('ยังไม่ได้เชื่อมต่อระบบ');
   const res=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,action,...payload})});
   const j=await res.json();
   if(!j.ok&&action!=='testLine')throw new Error(j.error||'เกิดข้อผิดพลาด');
@@ -399,15 +618,15 @@ function updateConnBadge(ok){
   const el=$('#side-status');
   if(!el)return;
   if(!cfg.url||!cfg.key){
-    el.innerHTML='<strong>เครื่องนี้ยังไม่เชื่อมต่อ</strong><span>ไปที่เมนูตั้งค่าเพื่อกรอก URL & API Key</span>';
+    el.innerHTML='<strong>ยังไม่เชื่อมต่อ</strong><span>ตรวจสอบในหน้าตั้งค่า</span>';
   }else if(ok){
-    el.innerHTML=`<strong>เชื่อมต่อสำเร็จ (เครื่องนี้)</strong><span class="num">เรท USD/THB: ฿${Number(data.market?.usdThb||34).toFixed(2)}</span>`;
+    el.innerHTML=`<strong>${esc(pref.username||'เชื่อมต่อแล้ว')}</strong><span class="num">USD/THB ฿${Number(data.market?.usdThb||34).toFixed(2)}</span>`;
   }else{
-    el.innerHTML='<strong>การเชื่อมต่อขัดข้อง</strong><span>ตรวจสอบ URL หรือรหัสผ่านในตั้งค่า</span>';
+    el.innerHTML='<strong>การเชื่อมต่อขัดข้อง</strong><span>ตรวจสอบ URL / รหัสผ่าน</span>';
   }
 }
 
-/* ===== คำนวณพอร์ตหุ้นอเมริกา + ปันผล + กระเป๋าเงินทุกสกุล ===== */
+/* ===== คำนวณสินทรัพย์รวม & หุ้น & ปันผล ===== */
 function computeWealth(){
   const lots=[...(data.stocks||[])].sort((a,b)=>(a.tradeDate||'').localeCompare(b.tradeDate||'')||a.id.localeCompare(b.id));
   const fx=Number(data.market?.usdThb||34)||34;
@@ -436,7 +655,6 @@ function computeWealth(){
     p.lots.push(lot);
   });
 
-  // รวมปันผลรายตัว
   const divByTicker={};
   let totalDivGrossUsd=0;
   let totalDivNetUsd=0;
@@ -471,7 +689,6 @@ function computeWealth(){
   const totalPnlUsd=totalMarketUsd-totalCostUsd;
   const totalPnlPct=totalCostUsd>0?(totalPnlUsd/totalCostUsd)*100:0;
 
-  // เงินไทยสุทธิทั้งหมด (ไม่รวมเงินดอลลาร์ต่างประเทศ)
   let thaiInc=0,thaiExp=0;
   (data.money||[]).forEach(r=>{
     const a=parseFloat(r.amount)||0;
@@ -479,15 +696,12 @@ function computeWealth(){
   });
   const thaiCashThb=thaiInc-thaiExp;
 
-  // เงินดอลลาร์ต่างประเทศ (USD Wallet)
-  const usdBalance= (data.usdWallet||[]).reduce((s,u)=>{
+  const usdBalance=(data.usdWallet||[]).reduce((s,u)=>{
     const a=Number(u.amountUsd)||0;
     return u.type==='withdraw'?s-a:s+a;
   },0);
   const usdBalanceThb=usdBalance*fx;
   const stockMarketThb=totalMarketUsd*fx;
-
-  // รวมสินทรัพย์ทุกก้อน (เงินไทย + เงินดอลต่างประเทศแปลงเป็นบาท + มูลค่าหุ้นอเมริกาตามราคาตลาด)
   const grandTotalThb=thaiCashThb+usdBalanceThb+stockMarketThb;
 
   return {
@@ -515,7 +729,1133 @@ function fmtStockVal(u,t){
 }
 function pnlStr(n){return (n>=0?'+':'')+usd(n)}
 
-/* ===== ผู้ช่วย AI Gemini บนหน้าเว็บ ===== */
+/* ===== 1. ภาพรวม (Minimal Dashboard Layout แบบคลิป 1) ===== */
+function viewOverview(){
+  const w=computeWealth();
+  const openTasks=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+  const openDebts=data.debts.filter(d=>d.status!=='done');
+  const debtRecv=openDebts.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+  const debtPay=openDebts.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+  const lastHealth=[...data.health].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+
+  const m6=getLast6Months().map(m=>{
+    let mInc=0,mExp=0;
+    data.money.forEach(r=>{if((r.date||'').startsWith(m.key)){const a=parseFloat(r.amount)||0;if(r.type==='income')mInc+=a;else mExp+=a;}});
+    return {...m,mInc,mExp};
+  });
+  const maxVal=Math.max(1,...m6.flatMap(x=>[x.mInc,x.mExp]));
+
+  return `
+    <div class="bento-4">
+      <div class="kpi hero">
+        <span class="k-lbl">สินทรัพย์รวมทั้งหมด</span>
+        <span class="k-val num">${baht(w.grandTotalThb)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">เงินสดบาท (THB)</span>
+        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">เงินสดดอลลาร์ (USD)</span>
+        <span class="k-val num">${usd(w.usdBalance)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">พอร์ตหุ้น US</span>
+        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
+      </div>
+    </div>
+
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">
+          <span>รายรับ–รายจ่าย 6 เดือน</span>
+          <span class="meta num">USD/THB ฿${w.fx.toFixed(2)}</span>
+        </div>
+        <div class="vbars">
+          ${m6.map(x=>`<div class="vbar-col">
+            <div class="vbar-pair" title="${x.lbl}: รับ ${baht(x.mInc)} / จ่าย ${baht(x.mExp)}">
+              <div class="vbar inc-b" style="height:${Math.round((x.mInc/maxVal)*90)}px"></div>
+              <div class="vbar exp-b" style="height:${Math.round((x.mExp/maxVal)*90)}px"></div>
+            </div>
+            <span class="vbar-lbl">${x.lbl}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><span>สถานะหนี้สิน & งาน</span></div>
+        <div class="bar-row">
+          <div class="bar-head"><span>รอรับคืน</span><span class="num inc">${baht(debtRecv)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(debtRecv+debtPay)>0?Math.round((debtRecv/(debtRecv+debtPay))*100):0}%;background:var(--ok)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>ต้องจ่ายคืน</span><span class="num exp">${baht(debtPay)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(debtRecv+debtPay)>0?Math.round((debtPay/(debtRecv+debtPay))*100):0}%;background:var(--warn)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>งานค้าง</span><span class="num">${openTasks.length} งาน</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${data.tasks.length>0?Math.round((openTasks.length/data.tasks.length)*100):0}%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>ปันผลสุทธิสะสม</span><span class="num inc">${usd(w.totalDivNetUsd)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--ok)"></div></div>
+        </div>
+        <div class="bar-row" style="margin-bottom:0">
+          <div class="bar-head"><span>การนอนล่าสุด</span><span class="num">${lastHealth?(lastHealth.sleepHours||'-')+' ชม.':'-'}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>พอร์ตหุ้น & ปันผล</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ เช็กปันผล</button>
+          <button class="btn ghost sm" onclick="refreshStockPrices()">↻ อัปเดตราคา</button>
+          <button class="btn ghost sm" onclick="go('stock')">เปิดพอร์ตหุ้น →</button>
+        </div>
+      </div>
+      ${w.holdings.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticker</th><th>หุ้น</th><th>ทุนเฉลี่ย</th><th>ราคาปัจจุบัน</th><th>มูลค่าตลาด</th><th>กำไรราคา</th><th>ปันผลสุทธิ</th></tr></thead>
+            <tbody>
+              ${w.holdings.map(h=>`<tr>
+                <td><strong>${esc(h.ticker)}</strong></td>
+                <td class="num">${h.shares}</td>
+                <td class="num">${usd(h.avgUsd)}</td>
+                <td class="num">${usd(h.curPrice)}</td>
+                <td>${fmtStockVal(h.marketUsd,h.marketThb)}</td>
+                <td class="num ${h.pnlUsd>=0?'inc':'exp'}">${pnlStr(h.pnlUsd)} (${h.pnlPct>=0?'+':''}${h.pnlPct.toFixed(1)}%)</td>
+                <td class="num inc">${usd(h.divNetUsd)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : '<div class="empty">ยังไม่มีหุ้นถือครอง</div>'}
+    </div>
+
+    ${renderCalendarWidget()}
+  `;
+}
+
+/* ===== 2. บัญชี (รวม บัญชีไทย + เงินดอล USD + หนี้สิน/ยืม พร้อมปุ่มสลับ) ===== */
+function viewAccount(){
+  const w=computeWealth();
+  const openDebts=data.debts.filter(d=>d.status!=='done');
+  const rcv=openDebts.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+  const pay=openDebts.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+
+  return `
+    <div class="sub-tabs">
+      <button type="button" class="sub-tab-btn ${accountSub==='money'?'on':''}" onclick="accountSub='money';render()">฿ บัญชีไทย (${baht(w.thaiCashThb)})</button>
+      <button type="button" class="sub-tab-btn ${accountSub==='usd'?'on':''}" onclick="accountSub='usd';render()">$ เงินดอล (${usd(w.usdBalance)})</button>
+      <button type="button" class="sub-tab-btn ${accountSub==='debt'?'on':''}" onclick="accountSub='debt';render()">⇄ หนี้สิน/ยืม (${openDebts.length})</button>
+    </div>
+    ${accountSub==='money'?viewMoney():accountSub==='usd'?viewUsd():viewDebt(rcv,pay)}
+  `;
+}
+
+/* ===== ปฏิทินกำหนดการ ===== */
+function shiftCalMonth(delta){
+  const parts=(calMonthSel||serverToday.slice(0,7)).split('-');
+  const y=Number(parts[0])||Number(serverToday.slice(0,4));
+  const m=(Number(parts[1])||Number(serverToday.slice(5,7)))-1+delta;
+  const d=new Date(y,m,1);
+  calMonthSel=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  render();
+}
+function jumpCalToday(){
+  calMonthSel=serverToday.slice(0,7);
+  calSelectedDate=serverToday;
+  render();
+}
+function getItemsForDate(ymdStr){
+  const out=[];
+  (data.tasks||[]).filter(t=>t.status==='open'&&t.dueDate===ymdStr).forEach(t=>{
+    out.push({kind:'task',badge:'งาน',tagClass:'late',id:t.id,title:t.title,sub:t.note||'',canDone:true,type:'task'});
+  });
+  (data.events||[]).filter(e=>e.date===ymdStr).forEach(e=>{
+    const timeStr=(e.startTime||e.endTime)?`${e.startTime||'?'}–${e.endTime||''}`:'';
+    out.push({kind:'event',badge:'วันสำคัญ',tagClass:'ok',id:e.id,title:e.title,sub:[timeStr,e.place,e.outfit,e.note].filter(Boolean).join(' · '),canDone:false,type:'event'});
+  });
+  (data.swaps||[]).filter(s=>s.status!=='done'&&(s.returnDate===ymdStr||s.shiftDate===ymdStr)).forEach(s=>{
+    const head=s.direction==='i_owe'?`คืนเวร ${s.withWhom}`:`${s.withWhom} คืนเวร`;
+    out.push({kind:'swap',badge:'แลกเวร',tagClass:'',id:s.id,title:head,sub:s.note||'',canDone:false,type:'swap'});
+  });
+  return out;
+}
+function renderCalendarWidget(){
+  const [yStr,mStr]=(calMonthSel||serverToday.slice(0,7)).split('-');
+  const year=Number(yStr)||Number(serverToday.slice(0,4));
+  const monthIdx=(Number(mStr)||Number(serverToday.slice(5,7)))-1;
+  const firstDay=new Date(year,monthIdx,1);
+  const startDow=firstDay.getDay();
+  const daysInMonth=new Date(year,monthIdx+1,0).getDate();
+  const prevMonthDays=new Date(year,monthIdx,0).getDate();
+
+  const dayMap={};
+  for(let d=1;d<=daysInMonth;d++){
+    const key=year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    dayMap[key]=getItemsForDate(key);
+  }
+
+  const cells=[];
+  for(let i=startDow-1;i>=0;i--){
+    cells.push(`<div class="cal-day muted"><div class="cal-num"><span>${prevMonthDays-i}</span></div></div>`);
+  }
+  for(let d=1;d<=daysInMonth;d++){
+    const key=year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const items=dayMap[key]||[];
+    const isToday=key===serverToday;
+    const isSel=key===calSelectedDate;
+    const dots=items.slice(0,5).map(it=>`<span class="cal-dot ${it.kind}"></span>`).join('');
+    cells.push(`
+      <button type="button" class="cal-day ${isToday?'is-today':''} ${isSel?'selected':''}" onclick="calSelectedDate='${key}';render()">
+        <div class="cal-num">
+          <span class="num">${d}</span>
+          ${isToday?'<span class="cal-today-pill">วันนี้</span>':(items.length?`<span class="meta num" style="font-size:.7rem">${items.length}</span>`:'')}
+        </div>
+        <div class="cal-dots">${dots}</div>
+      </button>
+    `);
+  }
+  const rem=(7-(cells.length%7))%7;
+  for(let i=1;i<=rem;i++){
+    cells.push(`<div class="cal-day muted"><div class="cal-num"><span>${i}</span></div></div>`);
+  }
+
+  const activeDate=calSelectedDate||serverToday;
+  const activeItems=getItemsForDate(activeDate);
+
+  return `
+    <div class="cal-grid-wrap">
+      <div class="card" style="margin-bottom:0">
+        <div class="cal-head">
+          <div style="font-weight:700;font-size:.96rem">ปฏิทินกำหนดการ</div>
+          <div class="cal-controls">
+            <button type="button" class="btn ghost sm" onclick="shiftCalMonth(-1)">‹</button>
+            <input type="month" value="${esc(calMonthSel)}" style="width:auto;padding:5px 8px;font-size:.82rem" onchange="if(this.value){calMonthSel=this.value;render()}">
+            <button type="button" class="btn ghost sm" onclick="shiftCalMonth(1)">›</button>
+            <button type="button" class="btn ghost sm" onclick="jumpCalToday()">วันนี้</button>
+          </div>
+        </div>
+        <div class="cal-dow"><span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span></div>
+        <div class="cal-days">${cells.join('')}</div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">
+          <span>${fmt(activeDate)}</span>
+          <span class="tag">${activeItems.length} รายการ</span>
+        </div>
+        ${activeItems.length ? `
+          <div class="agenda-list">
+            ${activeItems.map(it=>`
+              <div class="agenda-item">
+                <div class="agenda-item-top">
+                  <span>${esc(it.title)} <span class="tag ${esc(it.tagClass)}">${esc(it.badge)}</span></span>
+                  <span class="meta num">${esc(it.id)}</span>
+                </div>
+                ${it.sub?`<div class="meta">${esc(it.sub)}</div>`:''}
+                ${it.canDone?`<div class="acts" style="margin-top:4px"><button type="button" class="btn ghost sm" onclick="setStatus('task','${it.id}','done')">✔ เสร็จแล้ว</button></div>`:''}
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="empty">ไม่มีรายการในวันที่เลือก</div>`}
+      </div>
+    </div>
+  `;
+}
+
+/* ===== 3. พอร์ตหุ้น (เปลี่ยนชื่อจาก หุ้น & ปันผล US) ===== */
+function viewStock(){
+  const w=computeWealth();
+  return `
+    <div class="bento-4">
+      <div class="kpi">
+        <span class="k-lbl">มูลค่าพอร์ตปัจจุบัน</span>
+        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">กำไร/ขาดทุนราคา</span>
+        <span class="k-val num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">ปันผลก่อนหักภาษี</span>
+        <span class="k-val num">${usd(w.totalDivGrossUsd)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">ปันผลสุทธิ</span>
+        <span class="k-val num inc">${usd(w.totalDivNetUsd)}</span>
+      </div>
+    </div>
+
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><span>ซื้อ / ขายหุ้น US</span></div>
+        <div class="seg">
+          <label class="${stockSide==='buy'?'on':''}"><input type="radio" name="k-side" value="buy" ${stockSide==='buy'?'checked':''} onchange="setStockSide('buy')">🟢 ซื้อ</label>
+          <label class="${stockSide==='sell'?'on':''}"><input type="radio" name="k-side" value="sell" ${stockSide==='sell'?'checked':''} onchange="setStockSide('sell')">🔴 ขาย</label>
+        </div>
+        <div class="row">
+          <div><label>Ticker</label><input id="k-ticker" placeholder="AAPL, NVDA, SCHD" style="text-transform:uppercase"></div>
+          <div><label>วันที่</label><input type="date" id="k-date" value="${serverToday}"></div>
+        </div>
+        <div class="row">
+          <div><label>จำนวนหุ้น</label><input type="number" step="any" min="0" id="k-shares" placeholder="0"></div>
+          <div><label>ราคาต่อหุ้น (USD)</label><input type="number" step="0.01" min="0" id="k-price" placeholder="0.00"></div>
+        </div>
+        <div class="row">
+          <div><label>ค่าธรรมเนียม (USD)</label><input type="number" step="0.01" min="0" id="k-fee" placeholder="0.00"></div>
+          <div><label>หมายเหตุ</label><input id="k-note"></div>
+        </div>
+        <button class="btn" onclick="addStockLot()">บันทึกรายไม้</button>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">
+          <span>บันทึกปันผล</span>
+          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ ตรวจปันผลอัตโนมัติ</button>
+        </div>
+        <div class="row">
+          <div><label>Ticker</label><input id="v-ticker" placeholder="AAPL, SCHD" style="text-transform:uppercase"></div>
+          <div><label>วันที่จ่ายปันผล</label><input type="date" id="v-date" value="${serverToday}"></div>
+        </div>
+        <div class="row">
+          <div><label>ยอดก่อนหักภาษี (USD)</label><input type="number" step="0.0001" min="0" id="v-gross" placeholder="0.00"></div>
+          <div><label>ภาษี ณ ที่จ่าย (%)</label><input type="number" step="0.1" min="0" max="100" id="v-rate" value="15"></div>
+        </div>
+        <div style="margin-top:10px">
+          <label class="chk"><input type="checkbox" id="v-tax" checked> หักภาษี ณ ที่จ่ายแล้ว</label>
+        </div>
+        <label>หมายเหตุ</label><input id="v-note">
+        <button class="btn" onclick="addDividend()">บันทึกปันผล</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>ประวัติปันผล (${w.dividends.length})</span></div>
+      ${w.dividends.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>รหัส</th><th>วันที่</th><th>Ticker</th><th>ก่อนหักภาษี</th><th>ภาษี</th><th>ยอดสุทธิ</th><th>ที่มา</th><th>หมายเหตุ</th><th></th></tr></thead>
+            <tbody>
+              ${w.dividends.map(d=>{
+                const isTax=d.taxWithheld==='1';
+                return `<tr>
+                  <td><span class="tag">${esc(d.id)}</span></td>
+                  <td class="num">${fmt(d.payDate)}</td>
+                  <td><strong>${esc(d.ticker)}</strong></td>
+                  <td class="num">${usd(d.grossUsd)}</td>
+                  <td>
+                    <label class="chk" style="padding:4px 9px;font-size:.78rem">
+                      <input type="checkbox" ${isTax?'checked':''} onchange="toggleDividendTax('${d.id}',this.checked)">
+                      ${isTax?`${esc(d.taxRate||15)}%`:'ไม่หัก'}
+                    </label>
+                  </td>
+                  <td class="num inc"><strong>${usd(d.netUsd)}</strong></td>
+                  <td><span class="tag ${d.source==='auto'?'ok':''}">${d.source==='auto'?'อัตโนมัติ':'กรอกเอง'}</span></td>
+                  <td>${esc(d.note||'-')}</td>
+                  <td><button class="btn ghost danger" onclick="del('dividend','${d.id}')">ลบ</button></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : '<div class="empty">ยังไม่มีรายการปันผล</div>'}
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>ประวัติซื้อ / ขาย (${w.lots.length})</span></div>
+      ${w.lots.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>รหัส</th><th>วันที่</th><th>ฝั่ง</th><th>Ticker</th><th>จำนวน</th><th>ราคา/หุ้น</th><th>ค่าธรรมเนียม</th><th>หมายเหตุ</th><th></th></tr></thead>
+            <tbody>
+              ${w.lots.map(l=>`<tr>
+                <td><span class="tag">${esc(l.id)}</span></td>
+                <td class="num">${fmt(l.tradeDate)}</td>
+                <td><span class="tag ${l.side==='sell'?'sell':'buy'}">${l.side==='sell'?'ขาย':'ซื้อ'}</span></td>
+                <td><strong>${esc(l.ticker)}</strong></td>
+                <td class="num">${l.shares}</td>
+                <td class="num">${usd(l.priceUsd)}</td>
+                <td class="num">${Number(l.feeUsd||0)>0?usd(l.feeUsd):'-'}</td>
+                <td>${esc(l.note||'-')}</td>
+                <td><button class="btn ghost danger" onclick="del('stock','${l.id}')">ลบ</button></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : '<div class="empty">ยังไม่มีประวัติซื้อ/ขาย</div>'}
+    </div>
+  `;
+}
+function setStockSide(s){stockSide=s;render()}
+async function addStockLot(){
+  const ticker=$('#k-ticker').value.trim().toUpperCase();
+  const shares=parseFloat($('#k-shares').value);
+  const priceUsd=parseFloat($('#k-price').value);
+  const feeUsd=parseFloat($('#k-fee').value)||0;
+  const tradeDate=$('#k-date').value||serverToday;
+  const note=$('#k-note').value.trim();
+  if(!ticker)return toast('กรอก Ticker ก่อนครับ');
+  if(!(shares>0))return toast('กรอกจำนวนหุ้นก่อนครับ');
+  if(!(priceUsd>0))return toast('กรอกราคาต่อหุ้นก่อนครับ');
+  const totalUsd=(shares*priceUsd)+(stockSide==='buy'?feeUsd:-feeUsd);
+  openConfirmModal({
+    title:'ยืนยันคำสั่งหุ้น US',
+    moduleName:'พอร์ตหุ้น',
+    rows:[
+      ['ฝั่ง',stockSide==='sell'?'🔴 ขาย':'🟢 ซื้อ'],
+      ['Ticker',ticker],
+      ['จำนวน',String(shares)],
+      ['ราคา/หุ้น',usd(priceUsd)],
+      ['มูลค่ารวม',usd(totalUsd)],
+      ['วันที่',fmt(tradeDate)],
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:()=>save('stock',{ticker,side:stockSide,shares:String(shares),priceUsd:String(priceUsd),feeUsd:String(feeUsd),tradeDate,note})
+  });
+}
+async function addDividend(){
+  const ticker=$('#v-ticker').value.trim().toUpperCase();
+  const payDate=$('#v-date').value||serverToday;
+  const grossUsd=parseFloat($('#v-gross').value);
+  const taxRate=parseFloat($('#v-rate').value)||15;
+  const taxWithheld=$('#v-tax').checked?'1':'0';
+  const note=$('#v-note').value.trim();
+  if(!ticker)return toast('กรอก Ticker ก่อนครับ');
+  if(!(grossUsd>0))return toast('กรอกยอดปันผลก่อนครับ');
+  const netUsd=taxWithheld==='1'?grossUsd*(1-taxRate/100):grossUsd;
+  openConfirmModal({
+    title:'ยืนยันบันทึกปันผล',
+    moduleName:'พอร์ตหุ้น',
+    rows:[
+      ['Ticker',ticker],
+      ['วันที่',fmt(payDate)],
+      ['ก่อนหักภาษี',usd(grossUsd)],
+      ['ภาษี',taxWithheld==='1'?`${taxRate}%`:'ไม่หัก'],
+      ['ยอดสุทธิ',usd(netUsd)],
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:()=>save('dividend',{ticker,payDate,grossUsd:String(grossUsd),taxRate:String(taxRate),taxWithheld,source:'manual',note})
+  });
+}
+async function toggleDividendTax(id,checked){
+  try{
+    await api('update',{type:'dividend',id,data:{taxWithheld:checked?'1':'0'}});
+    toast(checked?'หักภาษี ณ ที่จ่ายแล้ว':'เปลี่ยนเป็นยังไม่หักภาษี');
+    await reload();
+  }catch(e){toast(e.message)}
+}
+async function checkDividendsNow(){
+  try{
+    toast('กำลังตรวจสอบปันผล…');
+    const j=await api('checkDividends');
+    await reload();
+    toast(j.added>0?`เพิ่มปันผลใหม่ ${j.added} รายการ`:'ไม่มีปันผลรอบใหม่');
+  }catch(e){toast(e.message)}
+}
+async function refreshStockPrices(){
+  try{
+    toast('กำลังอัปเดตราคา…');
+    const j=await api('refreshMarket');
+    data.market=j.market||data.market;
+    updateConnBadge(true);
+    render();
+    toast('อัปเดตราคาแล้ว');
+  }catch(e){toast(e.message)}
+}
+
+/* ===== เงินดอลลาร์ (USD) ===== */
+function viewUsd(){
+  const w=computeWealth();
+  const logs=[...(data.usdWallet||[])].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const typeLabel={exchange:'แลกเงินจากไทยไปดอล',deposit:'รับเข้า USD',withdraw:'ใช้จ่าย USD'};
+  return `
+    <div class="bento-3">
+      <div class="kpi hero">
+        <span class="k-lbl">เงินดอลลาร์คงเหลือ</span>
+        <span class="k-val num">${usd(w.usdBalance)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">มูลค่าเทียบเท่าบาท</span>
+        <span class="k-val num">${baht(w.usdBalanceThb)}</span>
+      </div>
+      <div class="kpi">
+        <span class="k-lbl">เงินไทยคงเหลือ</span>
+        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
+      </div>
+    </div>
+
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><span>บันทึกรายการ USD</span></div>
+        <div class="seg">
+          <label class="${usdType==='exchange'?'on':''}"><input type="radio" name="u-type" value="exchange" ${usdType==='exchange'?'checked':''} onchange="setUsdType('exchange')">💱 แลกเงิน</label>
+          <label class="${usdType==='deposit'?'on':''}"><input type="radio" name="u-type" value="deposit" ${usdType==='deposit'?'checked':''} onchange="setUsdType('deposit')">🟢 รับเข้า</label>
+          <label class="${usdType==='withdraw'?'on':''}"><input type="radio" name="u-type" value="withdraw" ${usdType==='withdraw'?'checked':''} onchange="setUsdType('withdraw')">🔴 ใช้จ่าย</label>
+        </div>
+        <div class="row">
+          <div><label>จำนวนเงิน (USD)</label><input type="number" step="0.01" min="0" id="u-usd" placeholder="0.00"></div>
+          <div><label>วันที่</label><input type="date" id="u-date" value="${serverToday}"></div>
+        </div>
+        ${usdType==='exchange'?`
+          <div class="row">
+            <div><label>ยอดเงินบาท (THB)</label><input type="number" step="0.01" min="0" id="u-thb" placeholder="0.00"></div>
+            <div><label>เรท (บาท/USD)</label><input type="number" step="0.0001" min="0" id="u-fx" placeholder="0.00"></div>
+          </div>
+        `:''}
+        <label>หมายเหตุ</label><input id="u-note">
+        <button class="btn" onclick="addUsdLog()">บันทึกรายการ USD</button>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><span>ประวัติรายการ USD (${logs.length})</span></div>
+        ${logs.length ? logs.map(u=>`
+          <div class="card item" style="background:var(--panel);margin:8px 0">
+            <div class="money-row">
+              <div>
+                <h3>${esc(u.note||typeLabel[u.type]||u.type)} <span class="tag">${esc(u.id)}</span></h3>
+                <div class="meta">${fmt(u.date)}${Number(u.thbAmount)>0?' · '+baht(u.thbAmount):''}${Number(u.fxRate)>0?' (@฿'+Number(u.fxRate).toFixed(2)+')':''}</div>
+              </div>
+              <div class="money-amt num ${u.type==='withdraw'?'exp':'inc'}">${u.type==='withdraw'?'−':'+'}${usd(u.amountUsd)}</div>
+            </div>
+            <div class="acts"><button class="btn ghost danger" onclick="del('usd','${u.id}')">ลบ</button></div>
+          </div>
+        `).join('') : '<div class="empty">ยังไม่มีรายการ USD</div>'}
+      </div>
+    </div>
+  `;
+}
+function setUsdType(t){usdType=t;render()}
+async function addUsdLog(){
+  const amountUsd=parseFloat($('#u-usd').value);
+  if(!(amountUsd>0))return toast('กรอกจำนวนเงิน USD ก่อนครับ');
+  const dateVal=$('#u-date').value||serverToday;
+  const noteVal=$('#u-note').value.trim();
+  const payload={date:dateVal,type:usdType,amountUsd:String(amountUsd),note:noteVal};
+  const typeNames={exchange:'💱 แลกเงิน',deposit:'🟢 รับเข้า USD',withdraw:'🔴 ใช้จ่าย USD'};
+  const rows=[
+    ['ประเภท',typeNames[usdType]||usdType],
+    ['จำนวนเงิน',usd(amountUsd)],
+    ['วันที่',fmt(dateVal)]
+  ];
+  if(usdType==='exchange'){
+    const thb=parseFloat($('#u-thb').value)||0;
+    const fx=parseFloat($('#u-fx').value)||0;
+    if(!(thb>0)&&!(fx>0))return toast('กรอกยอดเงินบาทหรือเรทแลกเปลี่ยนด้วยครับ');
+    payload.thbAmount=thb>0?String(thb):'';
+    payload.fxRate=fx>0?String(fx):'';
+    if(thb>0)rows.push(['ยอดเงินบาท',baht(thb)]);
+    if(fx>0)rows.push(['เรท',`฿${fx.toFixed(4)}`]);
+  }
+  if(noteVal)rows.push(['หมายเหตุ',noteVal]);
+  openConfirmModal({
+    title:'ยืนยันบันทึกรายการ USD',
+    moduleName:'บัญชี · USD',
+    rows,
+    onConfirm:()=>save('usd',payload)
+  });
+}
+
+/* ===== หนี้สิน / เงินยืม ===== */
+function viewDebt(rcvArg,payArg){
+  const open=data.debts.filter(d=>d.status!=='done');
+  const done=data.debts.filter(d=>d.status==='done');
+  const rcv=rcvArg!==undefined?rcvArg:open.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+  const pay=payArg!==undefined?payArg:open.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
+
+  return `
+    <div class="bento-2">
+      <div class="kpi" style="margin-bottom:0"><span class="k-lbl">รอรับคืนทั้งหมด</span><span class="k-val num inc">${baht(rcv)}</span></div>
+      <div class="kpi" style="margin-bottom:0"><span class="k-lbl">ต้องจ่ายคืนทั้งหมด</span><span class="k-val num exp">${baht(pay)}</span></div>
+    </div>
+
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <b>บันทึกรายการหนี้สิน / ยืม</b>
+        <div class="seg" style="margin-top:10px">
+          <label class="${debtDir==='owe_me'?'on':''}"><input type="radio" name="d-dir" value="owe_me" ${debtDir==='owe_me'?'checked':''} onchange="debtDir='owe_me';render()">🟢 รอรับคืน</label>
+          <label class="${debtDir==='i_owe'?'on':''}"><input type="radio" name="d-dir" value="i_owe" ${debtDir==='i_owe'?'checked':''} onchange="debtDir='i_owe';render()">🔴 ต้องจ่ายคืน</label>
+        </div>
+        <div class="row">
+          <div><label>ชื่อบุคคล</label><input id="d-person"></div>
+          <div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="d-amt" placeholder="0.00"></div>
+        </div>
+        <div class="row">
+          <div><label>กำหนดคืน</label><input type="date" id="d-due"></div>
+          <div><label>หมายเหตุ</label><input id="d-note"></div>
+        </div>
+        <label>รูป QR Code</label>
+        <div class="slipbox">
+          <input type="file" id="d-qr-file" accept="image/*" onchange="onDebtQr(this)">
+          <div style="margin-top:6px"><button type="button" class="btn ghost sm" onclick="clearDebtQr()">ล้างรูป</button></div>
+          <div id="d-qr-stat" class="meta"></div>
+          <div id="d-qr-prev"></div>
+        </div>
+        <button class="btn" onclick="addDebt()">บันทึกรายการ</button>
+      </div>
+
+      <div>
+        <div class="card-title"><span>รายการคงค้าง (${open.length})</span></div>
+        ${open.map(d=>{
+          const rem=(+d.amount||0)-(+d.paidAmount||0);
+          return `<div class="card item">
+            <div class="money-row">
+              <div>
+                <h3>${d.direction==='owe_me'?'🟢 รอรับคืนจาก':'🔴 ต้องจ่ายคืนให้'} <strong>${esc(d.person)}</strong> <span class="tag">${esc(d.id)}</span></h3>
+                <div class="meta">ยอดเต็ม ${baht(d.amount)} · คืนแล้ว ${baht(d.paidAmount)}${d.dueDate?' · '+fmt(d.dueDate):''}</div>
+                ${d.note?`<div class="meta">${esc(d.note)}</div>`:''}
+                ${d.qrUrl?`<div class="meta"><a href="${esc(d.qrUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">ดูรูป QR Code</a></div>`:''}
+              </div>
+              <div class="money-amt num ${d.direction==='owe_me'?'inc':'exp'}">${baht(rem)}</div>
+            </div>
+            <div class="acts">
+              <button class="btn ghost" onclick="settleDebt('${d.id}','${d.amount}')">✔ ปิดยอดครบแล้ว</button>
+              <button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button>
+            </div>
+          </div>`;
+        }).join('')||'<div class="card empty">ไม่มีหนี้สินคงค้าง</div>'}
+
+        ${done.length?`<details><summary>ชำระครบแล้ว (${done.length})</summary>${done.map(d=>`<div class="card item"><h3>${esc(d.person)} (${baht(d.amount)})</h3><div class="acts"><button class="btn ghost" onclick="setStatus('debt','${d.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
+      </div>
+    </div>
+  `;
+}
+function clearDebtQr(){
+  debtQr=null;
+  const f=$('#d-qr-file');if(f)f.value='';
+  const st=$('#d-qr-stat');if(st)st.textContent='';
+  const pv=$('#d-qr-prev');if(pv)pv.innerHTML='';
+}
+async function onDebtQr(inp){
+  const f=inp.files&&inp.files[0];if(!f)return clearDebtQr();
+  const st=$('#d-qr-stat');
+  debtQr=null;
+  st.textContent='⏳ กำลังเตรียมรูป…';
+  try{
+    const dataUrl=await shrink(f);
+    const pv=$('#d-qr-prev');
+    if(pv)pv.innerHTML=`<img src="${dataUrl}" alt="QR">`;
+    debtQr={qrImage:dataUrl.split(',')[1],qrMime:'image/jpeg'};
+    st.textContent='✅ แนบรูปแล้ว';
+  }catch(e){
+    clearDebtQr();
+    st.textContent='';
+  }
+}
+async function addDebt(){
+  const person=$('#d-person').value.trim();
+  const amount=parseFloat($('#d-amt').value);
+  if(!person)return toast('กรอกชื่อบุคคลก่อนครับ');
+  if(!(amount>0))return toast('กรอกจำนวนเงินก่อนครับ');
+  const dueDate=$('#d-due').value;
+  const note=$('#d-note').value.trim();
+  const payload={direction:debtDir,person,amount:String(amount),paidAmount:'0',dueDate,note};
+  if(debtQr&&debtQr.qrImage){payload.qrImage=debtQr.qrImage;payload.qrMime=debtQr.qrMime||'image/jpeg'}
+  openConfirmModal({
+    title:'ยืนยันบันทึกหนี้สิน',
+    moduleName:'บัญชี · หนี้สิน/ยืม',
+    rows:[
+      ['สถานะ',debtDir==='owe_me'?'🟢 รอรับคืน':'🔴 ต้องจ่ายคืน'],
+      ['ชื่อบุคคล',person],
+      ['จำนวนเงิน',baht(amount)],
+      ...(dueDate?[['กำหนดคืน',fmt(dueDate)]]:[]),
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:async()=>{await save('debt',payload);debtQr=null}
+  });
+}
+async function settleDebt(id,amt){
+  try{await api('update',{type:'debt',id,data:{paidAmount:String(amt),status:'done'}});toast('ปิดยอดหนี้เรียบร้อย');await reload()}catch(e){toast(e.message)}
+}
+
+/* ===== 4. แลกเวร ===== */
+function swapHead(s){return s.direction==='i_owe'?`คืนเวร <b>${esc(s.withWhom)}</b>`:`<b>${esc(s.withWhom)}</b> คืนเวร`}
+function viewSwap(){
+  const open=data.swaps.filter(s=>s.status!=='done').sort((a,b)=>(a.returnDate||'9999').localeCompare(b.returnDate||'9999'));
+  const done=data.swaps.filter(s=>s.status==='done');
+  return `<div class="bento-2">
+    <div class="card" style="margin-bottom:0"><b>บันทึกการแลกเวร</b>
+      <label>แลกกับใคร</label><input id="s-who">
+      <label>รูปแบบ</label>
+      <select id="s-dir" onchange="swapLabels()"><option value="owe_me">เขาต้องแลกเวรคืนเรา</option><option value="i_owe">เราต้องแลกเวรคืนเขา</option></select>
+      <div class="row"><div><label id="s-l1">วันที่ทำเวรแทน</label><input type="date" id="s-shift"></div>
+      <div><label>วันที่นัดแลกคืน</label><input type="date" id="s-return"></div></div>
+      <label>หมายเหตุ</label><textarea id="s-note"></textarea>
+      ${remindFields('s',[1,0])}
+      <button class="btn" onclick="addSwap()">บันทึกการแลกเวร</button>
+    </div>
+    <div>
+      <div class="card-title"><span>เวรที่ยังแลกไม่ครบ (${open.length})</span></div>
+      ${open.map(s=>{const l=s.returnDate?diff(s.returnDate,serverToday):null;return `<div class="card item">
+        <h3>${esc(s.id)} ${swapHead(s)}${l!==null&&l<0?'<span class="tag late">เลยนัด</span>':''}</h3>
+        <div class="meta">${s.shiftDate?'เวรวันที่ '+fmt(s.shiftDate):''}${s.returnDate?' · นัดคืน '+fmt(s.returnDate)+' ('+rel(l)+')':''}</div>
+        ${s.note?`<div class="meta">${esc(s.note)}</div>`:''}
+        <div class="ticks">
+          <label class="chk"><input type="checkbox" ${s.myDone==='1'?'checked':''} onchange="tick('${s.id}','myDone',this.checked)"> เราทำเวรแทนแล้ว</label>
+          <label class="chk"><input type="checkbox" ${s.theirDone==='1'?'checked':''} onchange="tick('${s.id}','theirDone',this.checked)"> ${esc(s.withWhom)} ทำเวรแทนแล้ว</label>
+        </div>
+        <div class="acts"><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีเวรค้างแลกคืน</div>'}
+      ${done.length?`<details><summary>แลกครบแล้ว (${done.length})</summary>${done.map(s=>`<div class="card item"><h3>${esc(s.id)} ${swapHead(s)}</h3><div class="meta">${esc(s.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="reopenSwap('${s.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
+    </div>
+  </div>`;
+}
+function swapLabels(){$('#s-l1').textContent=$('#s-dir').value==='owe_me'?'วันที่เราไปทำเวรแทน':'วันที่เขามาทำเวรแทนเรา'}
+async function addSwap(){
+  const w=$('#s-who').value.trim();if(!w)return toast('กรอกชื่อคนที่แลกด้วยครับ');
+  const direction=$('#s-dir').value;
+  const shiftDate=$('#s-shift').value;
+  const returnDate=$('#s-return').value;
+  const note=$('#s-note').value.trim();
+  const rem=readRemind('s');
+  openConfirmModal({
+    title:'ยืนยันบันทึกการแลกเวร',
+    moduleName:'แลกเวร',
+    rows:[
+      ['แลกกับ',w],
+      ['รูปแบบ',direction==='owe_me'?'เขาต้องแลกเวรคืนเรา':'เราต้องแลกเวรคืนเขา'],
+      ...(shiftDate?[['วันที่ทำเวรแทน',fmt(shiftDate)]]:[]),
+      ...(returnDate?[['วันที่นัดแลกคืน',fmt(returnDate)]]:[]),
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:()=>save('swap',{withWhom:w,direction,shiftDate,returnDate,note,myDone:'',theirDone:'',...rem})
+  });
+}
+async function tick(id,field,on){
+  try{await api('update',{type:'swap',id,data:{[field]:on?'1':''}});await reload();
+    const s=data.swaps.find(x=>x.id===id);if(s&&s.status==='done')toast('แลกเวรครบทั้ง 2 ฝั่งแล้ว')}
+  catch(e){toast(e.message);reload()}
+}
+async function reopenSwap(id){try{await api('update',{type:'swap',id,data:{theirDone:''}});await reload()}catch(e){toast(e.message)}}
+
+/* ===== 5. งาน (รวม งาน + วันสำคัญ พร้อมปุ่มสลับ และเลือกวันได้หลายวัน) ===== */
+function addMultiDate(kind){
+  const inp=$(kind==='task'?'#t-due-pick':'#e-date-pick');
+  const val=inp&&inp.value;
+  if(!val)return toast('เลือกวันที่ก่อนครับ');
+  const arr=kind==='task'?taskDates:eventDates;
+  if(!arr.includes(val)){arr.push(val);arr.sort()}
+  render();
+}
+function removeMultiDate(kind,val){
+  if(kind==='task')taskDates=taskDates.filter(d=>d!==val);
+  else eventDates=eventDates.filter(d=>d!==val);
+  render();
+}
+
+function viewWork(){
+  const openTasks=data.tasks.filter(t=>t.status==='open');
+  const upEvents=data.events.filter(e=>diff(e.date,serverToday)>=0);
+  return `
+    <div class="sub-tabs">
+      <button type="button" class="sub-tab-btn ${workSub==='task'?'on':''}" onclick="workSub='task';render()">✓ งาน (${openTasks.length})</button>
+      <button type="button" class="sub-tab-btn ${workSub==='event'?'on':''}" onclick="workSub='event';render()">★ วันสำคัญ (${upEvents.length})</button>
+    </div>
+    ${workSub==='task'?viewTask():viewEvent()}
+  `;
+}
+
+function remindFields(p,def){
+  const opts=[[7,'ก่อน 7 วัน'],[3,'ก่อน 3 วัน'],[2,'ก่อน 2 วัน'],[1,'ก่อน 1 วัน'],[0,'วันครบกำหนด']];
+  return `<label>แจ้งเตือนในไลน์</label>
+  <div class="chips">${opts.map(o=>`<label><input type="checkbox" name="${p}-before" value="${o[0]}" ${def.includes(o[0])?'checked':''}>${o[1]}</label>`).join('')}</div>
+  <label>เตือนซ้ำทุก ๆ (วัน)</label>
+  <input type="number" min="1" id="${p}-every">`;
+}
+function readRemind(p){
+  const b=[...document.querySelectorAll(`input[name="${p}-before"]:checked`)].map(x=>x.value).join(',');
+  return {remindBefore:b,remindEvery:$('#'+p+'-every').value.trim()};
+}
+
+function viewTask(){
+  const open=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+  const done=data.tasks.filter(t=>t.status==='done');
+  return `<div class="bento-2">
+    <div class="card" style="margin-bottom:0"><b>เพิ่มงานใหม่</b>
+      <label>ชื่องาน</label><input id="t-title">
+      <div class="row">
+        <div><label>วันที่สั่ง</label><input type="date" id="t-assigned" value="${serverToday}"></div>
+        <div>
+          <label>วันครบกำหนด (เลือกได้หลายวัน)</label>
+          <div style="display:flex;gap:6px">
+            <input type="date" id="t-due-pick">
+            <button type="button" class="btn ghost sm" onclick="addMultiDate('task')">+ เพิ่มวัน</button>
+          </div>
+        </div>
+      </div>
+      ${taskDates.length?`<div class="date-pill-list">${taskDates.map(d=>`<span class="date-pill">${fmt(d)} <button type="button" onclick="removeMultiDate('task','${d}')">×</button></span>`).join('')}</div>`:''}
+      <label>หมายเหตุ</label><textarea id="t-note"></textarea>
+      ${remindFields('t',[3,1,0])}
+      <button class="btn" onclick="addTask()">บันทึกงาน</button>
+    </div>
+    <div>
+      <div class="card-title"><span>งานค้าง (${open.length})</span></div>
+      ${open.map(t=>{const l=t.dueDate?diff(t.dueDate,serverToday):null;return `<div class="card item">
+        <h3>${esc(t.title)} <span class="tag">${esc(t.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยกำหนด</span>':''}</h3>
+        <div class="meta">สั่ง ${fmt(t.assignedDate)}${t.dueDate?' · ครบ '+fmt(t.dueDate)+' ('+rel(l)+')':''}</div>
+        ${t.note?`<div class="meta">${esc(t.note)}</div>`:''}
+        <div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','done')">✔ เสร็จแล้ว</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีงานค้าง</div>'}
+      ${done.length?`<details><summary>เสร็จแล้ว (${done.length})</summary>${done.map(t=>`<div class="card item"><h3>${esc(t.title)}</h3><div class="meta">${esc(t.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
+    </div>
+  </div>`;
+}
+async function addTask(){
+  const title=$('#t-title').value.trim();if(!title)return toast('กรอกชื่องานก่อนครับ');
+  const assignedDate=$('#t-assigned').value;
+  const pickVal=$('#t-due-pick').value;
+  const dates=[...taskDates];
+  if(pickVal&&!dates.includes(pickVal))dates.push(pickVal);
+  dates.sort();
+  const note=$('#t-note').value.trim();
+  const rem=readRemind('t');
+  const targets=dates.length?dates:[''];
+  openConfirmModal({
+    title:'ยืนยันบันทึกงานใหม่',
+    moduleName:'งาน',
+    rows:[
+      ['ชื่องาน',title],
+      ...(assignedDate?[['วันที่สั่ง',fmt(assignedDate)]]:[]),
+      ...(dates.length?[['วันครบกำหนด',dates.map(fmt).join(', ')]]:[]),
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:async()=>{
+      await runWithVajraLoader(async()=>{
+        for(const d of targets){
+          await api('add',{type:'task',data:{title,assignedDate,dueDate:d,note,...rem}});
+        }
+        taskDates=[];
+        await reload();
+      });
+      toast('บันทึกเรียบร้อย');
+    }
+  });
+}
+
+function viewEvent(){
+  const up=data.events.filter(e=>diff(e.date,serverToday)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+  const past=data.events.filter(e=>diff(e.date,serverToday)<0).sort((a,b)=>b.date.localeCompare(a.date));
+  const det=e=>{const b=[];if(e.startTime||e.endTime)b.push('🕐 '+(e.startTime||'?')+(e.endTime?' – '+e.endTime:''));if(e.place)b.push('📍 '+esc(e.place));if(e.outfit)b.push('👔 '+esc(e.outfit));return b.length?`<div class="meta">${b.join(' &nbsp; ')}</div>`:''};
+  return `<div class="bento-2">
+    <div class="card" style="margin-bottom:0"><b>เพิ่มวันสำคัญ</b>
+      <div class="row">
+        <div>
+          <label>วันที่ (เลือกได้หลายวัน)</label>
+          <div style="display:flex;gap:6px">
+            <input type="date" id="e-date-pick">
+            <button type="button" class="btn ghost sm" onclick="addMultiDate('event')">+ เพิ่มวัน</button>
+          </div>
+        </div>
+        <div><label>หัวข้อ</label><input id="e-title"></div>
+      </div>
+      ${eventDates.length?`<div class="date-pill-list">${eventDates.map(d=>`<span class="date-pill">${fmt(d)} <button type="button" onclick="removeMultiDate('event','${d}')">×</button></span>`).join('')}</div>`:''}
+      <div class="row"><div><label>เริ่มเวลา</label><input type="time" id="e-start"></div>
+      <div><label>ถึงเวลา</label><input type="time" id="e-end"></div></div>
+      <div class="row"><div><label>สถานที่</label><input id="e-place"></div>
+      <div><label>ชุดที่ใส่</label><input id="e-outfit"></div></div>
+      <label>หมายเหตุ</label><textarea id="e-note"></textarea>
+      ${remindFields('e',[7,1,0])}
+      <button class="btn" onclick="addEvent()">บันทึกวันสำคัญ</button>
+    </div>
+    <div>
+      <div class="card-title"><span>ที่จะถึง (${up.length})</span></div>
+      ${up.map(e=>`<div class="card item"><h3>${esc(e.title)} <span class="tag">${esc(e.id)}</span></h3>
+        <div class="meta">${fmt(e.date)} (${rel(diff(e.date,serverToday))})</div>${det(e)}${e.note?`<div class="meta">${esc(e.note)}</div>`:''}
+        <div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')||'<div class="card empty">ยังไม่มีวันสำคัญ</div>'}
+      ${past.length?`<details><summary>ผ่านไปแล้ว (${past.length})</summary>${past.map(e=>`<div class="card item"><h3>${esc(e.title)}</h3><div class="meta">${fmt(e.date)}</div>${det(e)}<div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
+    </div>
+  </div>`;
+}
+async function addEvent(){
+  const title=$('#e-title').value.trim();
+  const pickVal=$('#e-date-pick').value;
+  const dates=[...eventDates];
+  if(pickVal&&!dates.includes(pickVal))dates.push(pickVal);
+  dates.sort();
+  if(!dates.length||!title)return toast('เลือกวันที่และกรอกหัวข้อก่อนครับ');
+  const startTime=$('#e-start').value;
+  const endTime=$('#e-end').value;
+  const place=$('#e-place').value.trim();
+  const outfit=$('#e-outfit').value.trim();
+  const note=$('#e-note').value.trim();
+  const rem=readRemind('e');
+  openConfirmModal({
+    title:'ยืนยันบันทึกวันสำคัญ',
+    moduleName:'งาน · วันสำคัญ',
+    rows:[
+      ['หัวข้อ',title],
+      ['วันที่',dates.map(fmt).join(', ')],
+      ...((startTime||endTime)?[['เวลา',`${startTime||'?'} – ${endTime||''}`]]:[]),
+      ...(place?[['สถานที่',place]]:[]),
+      ...(outfit?[['การแต่งกาย',outfit]]:[]),
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:async()=>{
+      await runWithVajraLoader(async()=>{
+        for(const d of dates){
+          await api('add',{type:'event',data:{date:d,title,startTime,endTime,place,outfit,note,...rem}});
+        }
+        eventDates=[];
+        await reload();
+      });
+      toast('บันทึกเรียบร้อย');
+    }
+  });
+}
+
+/* ===== บัญชีไทย (THB) ===== */
+function catOptions(){return (moneyType==='income'?INC_CATS:EXP_CATS).map(c=>`<option>${c}</option>`).join('')}
+function getLast6Months(){
+  const res=[];
+  const base=new Date(serverToday+'T00:00:00');
+  for(let i=5;i>=0;i--){
+    const d=new Date(base.getFullYear(),base.getMonth()-i,1);
+    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    res.push({key,lbl:MONTHS[d.getMonth()]});
+  }
+  return res;
+}
+function viewMoney(){
+  const rows=data.money.filter(r=>(r.date||'').startsWith(monthSel)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  let inc=0,exp=0;const by={};
+  rows.forEach(r=>{const a=parseFloat(r.amount)||0;if(r.type==='income')inc+=a;else{exp+=a;by[r.category||'อื่น ๆ']=(by[r.category||'อื่น ๆ']||0)+a}});
+  const cats=Object.keys(by).sort((a,b)=>by[b]-by[a]);
+
+  const m6=getLast6Months().map(m=>{
+    let mInc=0,mExp=0;
+    data.money.forEach(r=>{if((r.date||'').startsWith(m.key)){const a=parseFloat(r.amount)||0;if(r.type==='income')mInc+=a;else mExp+=a;}});
+    return {...m,mInc,mExp};
+  });
+  const maxVal=Math.max(1,...m6.flatMap(x=>[x.mInc,x.mExp]));
+
+  return `
+    <div class="bento-3">
+      <div class="kpi" style="margin-bottom:0"><span class="k-lbl">รายรับ (${monthSel})</span><span class="k-val num inc">${baht(inc)}</span></div>
+      <div class="kpi" style="margin-bottom:0"><span class="k-lbl">รายจ่าย (${monthSel})</span><span class="k-val num exp">${baht(exp)}</span></div>
+      <div class="kpi" style="margin-bottom:0"><span class="k-lbl">สุทธิเดือนนี้</span><span class="k-val num ${(inc-exp)>=0?'inc':'exp'}">${baht(inc-exp)}</span></div>
+    </div>
+
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <b>บันทึกรายการ (THB)</b>
+        <div class="seg" style="margin-top:10px">
+          <label class="${moneyType==='expense'?'on':''}"><input type="radio" name="m-type" value="expense" ${moneyType==='expense'?'checked':''} onchange="setMoneyType('expense')">🔴 รายจ่าย</label>
+          <label class="${moneyType==='income'?'on':''}"><input type="radio" name="m-type" value="income" ${moneyType==='income'?'checked':''} onchange="setMoneyType('income')">🟢 รายรับ</label>
+        </div>
+        <label>สลิปโอนเงิน</label>
+        <div class="slipbox"><input type="file" id="m-file" accept="image/*" onchange="onSlip(this)"><div id="m-slipstat" class="meta"></div><div id="m-prev"></div></div>
+        <div class="row"><div><label>รายการ</label><input id="m-title"></div>
+        <div><label>หมวดหมู่</label><select id="m-cat">${catOptions()}</select></div></div>
+        <div class="row"><div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="m-amt" placeholder="0.00"></div>
+        <div><label>วันที่</label><input type="date" id="m-date" value="${serverToday}"></div></div>
+        <label>หมายเหตุ</label><input id="m-note">
+        <button class="btn" onclick="addMoney()">บันทึกบัญชีไทย</button>
+      </div>
+
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <b>ย้อนหลัง 6 เดือน</b>
+            <input type="month" id="m-month" value="${monthSel}" style="width:auto" onchange="monthSel=this.value||monthSel;render()">
+          </div>
+          <div class="vbars">
+            ${m6.map(x=>`<div class="vbar-col">
+              <div class="vbar-pair" title="${x.lbl}: รับ ${baht(x.mInc)} / จ่าย ${baht(x.mExp)}">
+                <div class="vbar inc-b" style="height:${Math.round((x.mInc/maxVal)*90)}px"></div>
+                <div class="vbar exp-b" style="height:${Math.round((x.mExp/maxVal)*90)}px"></div>
+              </div>
+              <span class="vbar-lbl">${x.lbl}</span>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <b>สัดส่วนรายจ่าย (${monthSel})</b>
+          ${cats.length?cats.map(k=>{
+            const pct=exp>0?Math.round((by[k]/exp)*100):0;
+            return `<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span class="num">${baht(by[k])} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+          }).join(''):'<div class="empty">ไม่มีรายจ่ายในเดือนนี้</div>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>รายการเดือน ${esc(monthSel)} (${rows.length})</b>
+      ${rows.map(r=>`<div class="card item" style="background:var(--panel);margin:10px 0"><div class="money-row"><div><h3>${esc(r.title||r.category)} <span class="tag">${esc(r.id)}</span></h3>
+        <div class="meta">${fmt(r.date)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div>
+        <div class="money-amt num ${r.type==='income'?'inc':'exp'}">${r.type==='income'?'+':'−'}${baht(r.amount)}</div></div>
+        <div class="acts">${r.slipUrl?`<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.slipUrl)}">ดูสลิป</a>`:''}<button class="btn ghost danger" onclick="del('money','${r.id}')">ลบ</button></div></div>`).join('')||'<div class="empty">ไม่มีรายการ</div>'}
+    </div>
+  `;
+}
+function setMoneyType(t){moneyType=t;document.querySelectorAll('.seg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').value===t));$('#m-cat').innerHTML=catOptions()}
+
+async function shrink(file){
+  const max=1600;let w,h,src;
+  if(window.createImageBitmap){const b=await createImageBitmap(file);w=b.width;h=b.height;src=b}
+  else{src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
+  const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.85);
+}
+async function onSlip(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const st=$('#m-slipstat');slip=null;st.textContent='⏳ กำลังอ่านสลิป…';
+  try{
+    const url=await shrink(f);
+    $('#m-prev').innerHTML=`<img src="${url}" alt="สลิป">`;
+    const j=await api('uploadSlip',{image:url.split(',')[1],mime:'image/jpeg'});
+    slip={slipId:j.slipId,slipUrl:j.slipUrl};
+    if(j.amount){$('#m-amt').value=j.amount;st.textContent=`✅ อ่านยอดได้ ${baht(j.amount)}`}
+    else st.textContent='📎 เก็บสลิปแล้ว';
+    if(j.date&&Math.abs(diff(j.date,serverToday))<=400)$('#m-date').value=j.date;
+  }catch(e){st.textContent='❌ '+e.message}
+}
+async function addMoney(){
+  const amt=parseFloat($('#m-amt').value);
+  if(!(amt>0))return toast('กรอกจำนวนเงินก่อนครับ');
+  const title=$('#m-title').value.trim();
+  const category=$('#m-cat').value;
+  if(!title&&!category)return toast('กรอกรายการก่อนครับ');
+  const date=$('#m-date').value||serverToday;
+  const note=$('#m-note').value.trim();
+  const payload={date,type:moneyType,category,title,amount:String(amt),note,slipUrl:slip?slip.slipUrl:'',slipId:slip?slip.slipId:''};
+  openConfirmModal({
+    title:moneyType==='income'?'ยืนยันบันทึกรายรับ':'ยืนยันบันทึกรายจ่าย',
+    moduleName:'บัญชี · THB',
+    rows:[
+      ['ประเภท',moneyType==='income'?'🟢 รายรับ':'🔴 รายจ่าย'],
+      ['รายการ',title||category],
+      ['หมวดหมู่',category],
+      ['จำนวนเงิน',baht(amt)],
+      ['วันที่',fmt(date)],
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:async()=>{await save('money',payload);slip=null}
+  });
+}
+
+/* ===== 6. สุขภาพ ===== */
+function viewHealth(){
+  const list=[...data.health].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const avgSleep=list.filter(x=>Number(x.sleepHours)>0);
+  const avgVal=avgSleep.length?(avgSleep.reduce((s,x)=>s+Number(x.sleepHours),0)/avgSleep.length).toFixed(1):'-';
+
+  return `
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <b>บันทึกสุขภาพ</b>
+        <div class="row">
+          <div><label>วันที่</label><input type="date" id="h-date" value="${serverToday}"></div>
+          <div><label>ชั่วโมงนอน</label><input type="number" step="0.5" min="0" max="24" id="h-sleep" placeholder="7.5"></div>
+        </div>
+        <div class="row">
+          <div><label>สภาพร่างกาย</label><select id="h-mood"><option>ปกติ / สดชื่น</option><option>เพลีย / นอนน้อย</option><option>ไม่สบาย / มีอาการ</option></select></div>
+          <div><label>อาการ</label><input id="h-sym"></div>
+        </div>
+        <div class="row">
+          <div><label>ยา / วิตามิน</label><input id="h-med"></div>
+          <div><label>หมายเหตุ</label><input id="h-note"></div>
+        </div>
+        <button class="btn" onclick="addHealth()">บันทึกสุขภาพ</button>
+      </div>
+
+      <div>
+        <div class="kpi" style="margin-bottom:14px">
+          <span class="k-lbl">ชั่วโมงนอนเฉลี่ย (${avgSleep.length} วัน)</span>
+          <span class="k-val num">${avgVal} ชม.</span>
+        </div>
+
+        ${list.map(h=>`<div class="card item">
+          <h3>${fmt(h.date)} · นอน <span class="num">${esc(h.sleepHours||'-')}</span> ชม. <span class="tag">${esc(h.mood||'ปกติ')}</span> <span class="tag">${esc(h.id)}</span></h3>
+          ${h.symptom?`<div class="meta">อาการ: ${esc(h.symptom)}</div>`:''}
+          ${h.medication?`<div class="meta">ยา: ${esc(h.medication)}</div>`:''}
+          ${h.note?`<div class="meta">${esc(h.note)}</div>`:''}
+          <div class="acts"><button class="btn ghost danger" onclick="del('health','${h.id}')">ลบ</button></div>
+        </div>`).join('')||'<div class="card empty">ยังไม่มีบันทึกสุขภาพ</div>'}
+      </div>
+    </div>
+  `;
+}
+async function addHealth(){
+  const date=$('#h-date').value||serverToday;
+  const sleepHours=$('#h-sleep').value;
+  const mood=$('#h-mood').value;
+  const symptom=$('#h-sym').value.trim();
+  const medication=$('#h-med').value.trim();
+  const note=$('#h-note').value.trim();
+  openConfirmModal({
+    title:'ยืนยันบันทึกสุขภาพ',
+    moduleName:'สุขภาพ',
+    rows:[
+      ['วันที่',fmt(date)],
+      ['ชั่วโมงนอน',sleepHours?sleepHours+' ชม.':'-'],
+      ['สภาพร่างกาย',mood],
+      ...(symptom?[['อาการ',symptom]]:[]),
+      ...(medication?[['ยา / วิตามิน',medication]]:[]),
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:()=>save('health',{date,sleepHours,mood,symptom,medication,note})
+  });
+}
+
+/* ===== 7. คลังลิงก์ ===== */
+let linkQuery='';
+function viewLink(){
+  const q=linkQuery.trim().toLowerCase();
+  const list=[...data.links].reverse().filter(l=>!q||String(l.title).toLowerCase().includes(q)||String(l.category).toLowerCase().includes(q)||String(l.note).toLowerCase().includes(q));
+  return `
+    <div class="bento-2">
+      <div class="card" style="margin-bottom:0">
+        <b>เพิ่มลิงก์</b>
+        <label>ชื่อลิงก์</label><input id="l-title">
+        <label>URL</label><input id="l-url" type="url" placeholder="https://...">
+        <div class="row">
+          <div><label>หมวดหมู่</label><input id="l-cat" placeholder="ทั่วไป"></div>
+          <div><label>หมายเหตุ</label><input id="l-note"></div>
+        </div>
+        <button class="btn" onclick="addLink()">บันทึกลิงก์</button>
+      </div>
+
+      <div>
+        <div class="card" style="padding:12px">
+          <input id="l-search" value="${esc(linkQuery)}" oninput="linkQuery=this.value;render()" placeholder="ค้นหาลิงก์...">
+        </div>
+        ${list.map(l=>`<div class="card item">
+          <h3>${esc(l.title)} <span class="tag">${esc(l.category||'ทั่วไป')}</span> <span class="tag">${esc(l.id)}</span></h3>
+          <div class="meta" style="word-break:break-all">${esc(l.url)}</div>
+          ${l.note?`<div class="meta">${esc(l.note)}</div>`:''}
+          <div class="acts">
+            <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(l.url)}">เปิดลิงก์ ↗</a>
+            <button class="btn ghost danger" onclick="del('link','${l.id}')">ลบ</button>
+          </div>
+        </div>`).join('')||'<div class="card empty">ยังไม่มีลิงก์</div>'}
+      </div>
+    </div>
+  `;
+}
+async function addLink(){
+  const title=$('#l-title').value.trim();
+  const url=$('#l-url').value.trim();
+  if(!title||!url)return toast('กรอกชื่อลิงก์และ URL ก่อนครับ');
+  const category=$('#l-cat').value.trim()||'ทั่วไป';
+  const note=$('#l-note').value.trim();
+  openConfirmModal({
+    title:'ยืนยันบันทึกลิงก์',
+    moduleName:'คลังลิงก์',
+    rows:[
+      ['ชื่อลิงก์',title],
+      ['หมวดหมู่',category],
+      ['URL',url],
+      ...(note?[['หมายเหตุ',note]]:[])
+    ],
+    onConfirm:()=>save('link',{title,url,category,note})
+  });
+}
+
+/* ===== 8. Gemini AI ===== */
 async function runGeminiPrompt(customPrompt, extraContext=''){
   const inputEl=$('#ai-prompt');
   const promptText=String(customPrompt ?? (inputEl ? inputEl.value : '')).trim();
@@ -547,28 +1887,27 @@ function viewGemini(){
     ? w.holdings.map(h=>`${h.ticker}: ${h.shares} หุ้น, ทุนเฉลี่ย ${usd(h.avgUsd)}, ราคาปัจจุบัน ${usd(h.curPrice)}, มูลค่า ${usd(h.marketUsd)}, กำไรราคา ${pnlStr(h.pnlUsd)}, ปันผลสุทธิ ${usd(h.divNetUsd)}`).join(' ; ')
     : 'ยังไม่มีหุ้นถือครอง';
   const debtSummary=data.debts.filter(d=>d.status!=='done').length
-    ? data.debts.filter(d=>d.status!=='done').map(d=>`${d.direction==='owe_me'?'รอรับจาก':'ต้องจ่ายให้'} ${d.person} ${baht((+d.amount||0)-(+d.paidAmount||0))}${d.qrUrl?' (มี QR)':''}`).join(' ; ')
+    ? data.debts.filter(d=>d.status!=='done').map(d=>`${d.direction==='owe_me'?'รอรับจาก':'ต้องจ่ายให้'} ${d.person} ${baht((+d.amount||0)-(+d.paidAmount||0))}`).join(' ; ')
     : 'ไม่มีหนี้สินคงค้าง';
 
   return `
     <div class="ai-box">
       <div class="card-title">
-        <span>✦ ผู้ช่วย AI Gemini (วิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล หนี้สิน และสุขภาพ)</span>
+        <span>✦ Gemini AI</span>
         <span class="tag">${esc(pref.geminiModel||'gemini-3.5-flash-lite')}</span>
       </div>
-      <div class="hint">แชตใน LINE ก็คุยกับ Gemini และพิมพ์คำสั่งจดหนี้ / คลังลิงก์ / สุขภาพ / ปันผล ได้เช่นกัน</div>
 
       <div class="ai-chips">
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปภาพรวมสินทรัพย์ทั้งหมด (เงินไทย เงินดอลต่างประเทศ พอร์ตหุ้น ปันผล และหนี้สินคงค้าง) ให้หน่อย')">สรุปสินทรัพย์ & หนี้สิน</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยวิเคราะห์พอร์ตหุ้นอเมริกาและยอดปันผลของแต่ละตัวให้หน่อย', ${JSON.stringify('พอร์ตหุ้น: '+stockSummary+' | หนี้สิน: '+debtSummary)})">วิเคราะห์หุ้น & ปันผล</button>
-        <button class="btn ghost sm" onclick="runGeminiPrompt('ช่วยสรุปแนวโน้มการนอนและสุขภาพช่วงล่าสุด พร้อมคำแนะนำสั้นๆ')">สรุปสุขภาพและการนอน</button>
+        <button class="btn ghost sm" onclick="runGeminiPrompt('สรุปสินทรัพย์และหนี้สินทั้งหมด')">สรุปสินทรัพย์ & หนี้สิน</button>
+        <button class="btn ghost sm" onclick="runGeminiPrompt('วิเคราะห์พอร์ตหุ้นและปันผลแต่ละตัว', ${JSON.stringify(stockSummary+' | '+debtSummary)})">วิเคราะห์พอร์ตหุ้น</button>
+        <button class="btn ghost sm" onclick="runGeminiPrompt('สรุปสุขภาพและการนอนช่วงล่าสุด')">สรุปสุขภาพ</button>
       </div>
 
-      <label>พิมพ์คำถามถึง Gemini</label>
-      <textarea id="ai-prompt" placeholder="เช่น ใครยังติดเงินเราอยู่บ้าง หรือ หุ้นตัวไหนได้ปันผลรวมเยอะสุด?"></textarea>
+      <label>คำถาม</label>
+      <textarea id="ai-prompt"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="runGeminiPrompt()" ${aiBusy?'disabled':''}>${aiBusy?'⏳ กำลังคิด...':'✦ ส่งคำถามให้ Gemini'}</button>
-        ${aiLastReply?`<button class="btn ghost" style="margin-top:12px" onclick="aiLastReply='';render()">ล้างคำตอบ</button>`:''}
+        <button class="btn" onclick="runGeminiPrompt()" ${aiBusy?'disabled':''}>${aiBusy?'⏳ กำลังคิด...':'✦ ส่งคำถาม'}</button>
+        ${aiLastReply?`<button class="btn ghost" style="margin-top:12px" onclick="aiLastReply='';render()">ล้าง</button>`:''}
       </div>
 
       ${aiLastReply?`<div class="ai-reply">${esc(aiLastReply)}</div>`:''}
@@ -576,1116 +1915,45 @@ function viewGemini(){
   `;
 }
 
-
-/* ===== ปฏิทินเลือกเดือน/ปี + รายการที่ต้องทำในวันที่เลือก / วันนี้ ===== */
-function shiftCalMonth(delta){
-  const parts=(calMonthSel||serverToday.slice(0,7)).split('-');
-  const y=Number(parts[0])||Number(serverToday.slice(0,4));
-  const m=(Number(parts[1])||Number(serverToday.slice(5,7)))-1+delta;
-  const d=new Date(y,m,1);
-  calMonthSel=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  render();
-}
-function jumpCalToday(){
-  calMonthSel=serverToday.slice(0,7);
-  calSelectedDate=serverToday;
-  render();
-}
-function getItemsForDate(ymdStr){
-  const out=[];
-  (data.tasks||[]).filter(t=>t.status==='open'&&t.dueDate===ymdStr).forEach(t=>{
-    out.push({kind:'task',badge:'งานครบกำหนด',tagClass:'late',id:t.id,title:t.title,sub:t.note||'',canDone:true,type:'task'});
-  });
-  (data.events||[]).filter(e=>e.date===ymdStr).forEach(e=>{
-    const timeStr=(e.startTime||e.endTime)?`${e.startTime||'?'}–${e.endTime||''}`:'';
-    out.push({kind:'event',badge:'วันสำคัญ',tagClass:'ok',id:e.id,title:e.title,sub:[timeStr,e.place,e.outfit,e.note].filter(Boolean).join(' · '),canDone:false,type:'event'});
-  });
-  (data.swaps||[]).filter(s=>s.status!=='done'&&(s.returnDate===ymdStr||s.shiftDate===ymdStr)).forEach(s=>{
-    const head=s.direction==='i_owe'?`เราต้องแลกเวรคืน ${s.withWhom}`:`${s.withWhom} ต้องแลกเวรคืนเรา`;
-    out.push({kind:'swap',badge:s.returnDate===ymdStr?'นัดคืนเวร':'วันที่แลกเวร',tagClass:'',id:s.id,title:head,sub:s.note||'',canDone:false,type:'swap'});
-  });
-  return out;
-}
-function renderCalendarWidget(){
-  const [yStr,mStr]=(calMonthSel||serverToday.slice(0,7)).split('-');
-  const year=Number(yStr)||Number(serverToday.slice(0,4));
-  const monthIdx=(Number(mStr)||Number(serverToday.slice(5,7)))-1;
-  const firstDay=new Date(year,monthIdx,1);
-  const startDow=firstDay.getDay(); // 0=Sun
-  const daysInMonth=new Date(year,monthIdx+1,0).getDate();
-  const prevMonthDays=new Date(year,monthIdx,0).getDate();
-
-  // Map counts for current month
-  const dayMap={};
-  for(let d=1;d<=daysInMonth;d++){
-    const key=year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    dayMap[key]=getItemsForDate(key);
-  }
-
-  const cells=[];
-  for(let i=startDow-1;i>=0;i--){
-    const num=prevMonthDays-i;
-    cells.push(`<div class="cal-day muted"><div class="cal-num"><span>${num}</span></div></div>`);
-  }
-  for(let d=1;d<=daysInMonth;d++){
-    const key=year+'-'+String(monthIdx+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    const items=dayMap[key]||[];
-    const isToday=key===serverToday;
-    const isSel=key===calSelectedDate;
-    const dots=items.slice(0,5).map(it=>`<span class="cal-dot ${it.kind}" title="${esc(it.title)}"></span>`).join('');
-    cells.push(`
-      <button type="button" class="cal-day ${isToday?'is-today':''} ${isSel?'selected':''}" onclick="calSelectedDate='${key}';render()">
-        <div class="cal-num">
-          <span class="num">${d}</span>
-          ${isToday?'<span class="cal-today-pill">วันนี้</span>':(items.length?`<span class="meta num" style="font-size:.7rem">${items.length}</span>`:'')}
-        </div>
-        <div class="cal-dots">${dots}</div>
-      </button>
-    `);
-  }
-  const rem=(7-(cells.length%7))%7;
-  for(let i=1;i<=rem;i++){
-    cells.push(`<div class="cal-day muted"><div class="cal-num"><span>${i}</span></div></div>`);
-  }
-
-  const activeDate=calSelectedDate||serverToday;
-  const activeItems=getItemsForDate(activeDate);
-  const todayItems=getItemsForDate(serverToday);
-  const isViewingToday=activeDate===serverToday;
-
-  return `
-    <div class="cal-grid-wrap">
-      <div class="card" style="margin-bottom:0">
-        <div class="cal-head">
-          <div>
-            <div style="font-weight:700;font-size:1rem">ปฏิทินงาน & กำหนดการ</div>
-            <div class="hint">เลือกเดือน/ปี หรือคลิกวันที่เพื่อดูรายการ · จุดสีส้ม = งาน, เขียว = วันสำคัญ, ฟ้า = แลกเวร</div>
-          </div>
-          <div class="cal-controls">
-            <button type="button" class="btn ghost sm" onclick="shiftCalMonth(-1)">‹</button>
-            <input type="month" id="cal-month-picker" value="${esc(calMonthSel)}" style="width:auto;padding:5px 8px;font-size:.82rem" onchange="if(this.value){calMonthSel=this.value;render()}">
-            <button type="button" class="btn ghost sm" onclick="shiftCalMonth(1)">›</button>
-            <button type="button" class="btn ghost sm" onclick="jumpCalToday()">วันนี้</button>
-          </div>
-        </div>
-        <div class="cal-dow">
-          <span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span>
-        </div>
-        <div class="cal-days">${cells.join('')}</div>
-      </div>
-
-      <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between">
-        <div>
-          <div class="card-title">
-            <span>${isViewingToday ? `📌 วันนี้มีอะไรที่ต้องทำ (${fmt(serverToday)})` : `📅 รายการวันที่ ${fmt(activeDate)}`}</span>
-            <span class="tag">${activeItems.length} รายการ</span>
-          </div>
-          ${activeItems.length ? `
-            <div class="agenda-list">
-              ${activeItems.map(it=>`
-                <div class="agenda-item">
-                  <div class="agenda-item-top">
-                    <span>${esc(it.title)} <span class="tag ${esc(it.tagClass)}">${esc(it.badge)}</span></span>
-                    <span class="meta num">${esc(it.id)}</span>
-                  </div>
-                  ${it.sub?`<div class="meta">${esc(it.sub)}</div>`:''}
-                  ${it.canDone?`<div class="acts" style="margin-top:4px"><button type="button" class="btn ghost sm" onclick="setStatus('task','${it.id}','done')">✔ เสร็จแล้ว</button></div>`:''}
-                </div>
-              `).join('')}
-            </div>
-          ` : `<div class="empty">${isViewingToday ? 'วันนี้ไม่มีงานครบกำหนดหรือนัดหมายพิเศษ 🎉' : 'ไม่มีรายการที่ต้องทำในวันที่เลือกครับ'}</div>`}
-        </div>
-
-        ${!isViewingToday ? `
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-            <div class="sub"><strong>สรุปของวันนี้ (${fmt(serverToday)}):</strong> ${todayItems.length ? todayItems.map(x=>x.title).join(', ') : 'ไม่มีงานครบกำหนด'}</div>
-          </div>
-        ` : ''}
-      </div>
-    </div>
-  `;
-}
-
-/* ===== ภาพรวม (Bento Overview + การ์ดรวมทุกเงิน) ===== */
-function viewOverview(){
-  const w=computeWealth();
-  const openTasks=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const openDebts=data.debts.filter(d=>d.status!=='done');
-  const debtRecv=openDebts.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const debtPay=openDebts.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const lastHealth=[...data.health].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
-
-  return `
-    <div class="bento-4">
-      <div class="kpi hero">
-        <span class="k-lbl">รวมทุกเงินทั้งหมด (สุทธิ)</span>
-        <span class="k-val num">${baht(w.grandTotalThb)}</span>
-        <span class="k-sub num">เงินไทย + เงินดอล + หุ้น US (เรท ฿${w.fx.toFixed(2)})</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือ (ไม่รวมดอล)</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">หักยอดอัตโนมัติเมื่อแลกไป USD</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub num">≈ ${baht(w.usdBalanceThb)} (ไม่รวมในเงินไทย)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">พอร์ตหุ้น US (มูลค่าตลาด)</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)} · ปันผลสุทธิ ${usd(w.totalDivNetUsd)}</span>
-      </div>
-    </div>
-
-    <div class="bento-3">
-      <div class="kpi">
-        <span class="k-lbl">หนี้สิน / เงินยืมคงค้าง</span>
-        <span class="k-val num inc">รอรับ ${baht(debtRecv)}</span>
-        <span class="k-sub num exp">ต้องจ่ายคืน ${baht(debtPay)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">งานค้าง & คลังลิงก์</span>
-        <span class="k-val num">${openTasks.length} งาน</span>
-        <span class="k-sub">คลังลิงก์บันทึกไว้ ${data.links.length} รายการ</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">สุขภาพล่าสุด</span>
-        <span class="k-val num">${lastHealth?(lastHealth.sleepHours||'-')+' ชม.':'ยังไม่บันทึก'}</span>
-        <span class="k-sub">${lastHealth?fmt(lastHealth.date)+' · '+(lastHealth.symptom||'ปกติ'):'บันทึกการนอน/อาการได้ในเมนูสุขภาพ'}</span>
-      </div>
-    </div>
-
-    ${renderCalendarWidget()}
-
-    <div class="card">
-      <div class="card-title">
-        <span>พอร์ตหุ้นอเมริกา & ปันผลรายตัว</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ เช็กปันผลใหม่</button>
-          <button class="btn ghost sm" onclick="refreshStockPrices()">↻ อัปเดตราคา</button>
-          <button class="btn ghost sm" onclick="go('stock')">จัดการหุ้น & ปันผล →</button>
-        </div>
-      </div>
-      ${w.holdings.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Ticker</th><th>หุ้น</th><th>ทุนเฉลี่ย</th><th>ราคาปัจจุบัน</th><th>มูลค่าตลาด</th><th>กำไรราคา</th><th>ปันผลสุทธิสะสม</th></tr></thead>
-            <tbody>
-              ${w.holdings.map(h=>`<tr>
-                <td><strong>${esc(h.ticker)}</strong></td>
-                <td class="num">${h.shares}</td>
-                <td class="num">${usd(h.avgUsd)}</td>
-                <td class="num">${usd(h.curPrice)}</td>
-                <td>${fmtStockVal(h.marketUsd,h.marketThb)}</td>
-                <td class="num ${h.pnlUsd>=0?'inc':'exp'}">${pnlStr(h.pnlUsd)} (${h.pnlPct>=0?'+':''}${h.pnlPct.toFixed(1)}%)</td>
-                <td class="num inc">${usd(h.divNetUsd)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีหุ้นอเมริกาที่ถือครอง กดไปที่เมนู "หุ้น & ปันผล US" เพื่อบันทึกรายไม้ซื้อได้เลยครับ</div>'}
-    </div>
-  `;
-}
-
-/* ===== หุ้นอเมริกา + ระบบปันผล (กรอกในอดีต + ดึงอัตโนมัติ + ติ๊กหักภาษี 15%) ===== */
-function viewStock(){
-  const w=computeWealth();
-  return `
-    <div class="bento-4">
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าพอร์ตปัจจุบัน</span>
-        <span class="k-val num">${usd(w.totalMarketUsd)}</span>
-        <span class="k-sub num">${baht(w.stockMarketThb)}</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">กำไร/ขาดทุนจากราคา</span>
-        <span class="k-val num ${w.totalPnlUsd>=0?'inc':'exp'}">${pnlStr(w.totalPnlUsd)}</span>
-        <span class="k-sub num ${w.totalPnlUsd>=0?'inc':'exp'}">${w.totalPnlPct>=0?'+':''}${w.totalPnlPct.toFixed(2)}%</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสะสม (ก่อนหักภาษี)</span>
-        <span class="k-val num">${usd(w.totalDivGrossUsd)}</span>
-        <span class="k-sub num">รวม ${w.dividends.length} งวด</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">ปันผลสุทธิหลังหักภาษี</span>
-        <span class="k-val num inc">${usd(w.totalDivNetUsd)}</span>
-        <span class="k-sub num">≈ ${baht(w.totalDivNetUsd*w.fx)}</span>
-      </div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายไม้ซื้อ / ขายหุ้น US</span></div>
-        <div class="seg">
-          <label class="${stockSide==='buy'?'on':''}"><input type="radio" name="k-side" value="buy" ${stockSide==='buy'?'checked':''} onchange="setStockSide('buy')">🟢 ซื้อ (Buy Lot)</label>
-          <label class="${stockSide==='sell'?'on':''}"><input type="radio" name="k-side" value="sell" ${stockSide==='sell'?'checked':''} onchange="setStockSide('sell')">🔴 ขาย (Sell Lot)</label>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="k-ticker" placeholder="เช่น AAPL, NVDA, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่ทำรายการ</label><input type="date" id="k-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>จำนวนหุ้น</label><input type="number" step="any" min="0" id="k-shares" placeholder="เช่น 5 หรือ 0.5"></div>
-          <div><label>ราคาต่อหุ้น (USD)</label><input type="number" step="0.01" min="0" id="k-price" placeholder="เช่น 195.50"></div>
-        </div>
-        <div class="row">
-          <div><label>ค่าธรรมเนียม (USD)</label><input type="number" step="0.01" min="0" id="k-fee" placeholder="0.00"></div>
-          <div><label>หมายเหตุไม้</label><input id="k-note" placeholder="เช่น ไม้แรก"></div>
-        </div>
-        <button class="btn" onclick="addStockLot()">บันทึกรายไม้</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>บันทึกปันผลในอดีต (กรอกยอดเต็มก่อนหักภาษี)</span>
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ ตรวจปันผลอัตโนมัติ</button>
-        </div>
-        <div class="row">
-          <div><label>ตัวย่อหุ้น (Ticker)</label><input id="v-ticker" placeholder="เช่น AAPL, SCHD" style="text-transform:uppercase"></div>
-          <div><label>วันที่จ่ายปันผล</label><input type="date" id="v-date" value="${serverToday}"></div>
-        </div>
-        <div class="row">
-          <div><label>ยอดปันผลเต็มก่อนหักภาษี (USD)</label><input type="number" step="0.0001" min="0" id="v-gross" placeholder="เช่น 12.50"></div>
-          <div><label>อัตราภาษี ณ ที่จ่าย (%)</label><input type="number" step="0.1" min="0" max="100" id="v-rate" value="15"></div>
-        </div>
-        <div style="margin-top:10px">
-          <label class="chk"><input type="checkbox" id="v-tax" checked> หักภาษี ณ ที่จ่ายแล้ว (ระบบคำนวณยอดสุทธิให้ทันที และติ๊กแก้ย้อนหลังได้)</label>
-        </div>
-        <label>หมายเหตุ</label><input id="v-note" placeholder="เช่น ปันผลงวด Q3">
-        <button class="btn" onclick="addDividend()">บันทึกปันผล</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>ประวัติปันผลหุ้นอเมริกา (${w.dividends.length} รายการ)</span>
-        <span class="hint">กดติ๊กช่อง "หักภาษีแล้ว" ในตารางเพื่อสลับสถานะได้ทันที</span>
-      </div>
-      ${w.dividends.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>Ticker</th><th>ยอดเต็ม (ก่อนหัก)</th><th>หักภาษี ณ ที่จ่าย</th><th>ยอดสุทธิ (Net)</th><th>ที่มา</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.dividends.map(d=>{
-                const isTax=d.taxWithheld==='1';
-                return `<tr>
-                  <td><span class="tag">${esc(d.id)}</span></td>
-                  <td class="num">${fmt(d.payDate)}</td>
-                  <td><strong>${esc(d.ticker)}</strong></td>
-                  <td class="num">${usd(d.grossUsd)}</td>
-                  <td>
-                    <label class="chk" style="padding:4px 9px;font-size:.78rem">
-                      <input type="checkbox" ${isTax?'checked':''} onchange="toggleDividendTax('${d.id}',this.checked)">
-                      ${isTax?`หักแล้ว (${esc(d.taxRate||15)}%)`:'ยังไม่หัก'}
-                    </label>
-                  </td>
-                  <td class="num inc"><strong>${usd(d.netUsd)}</strong></td>
-                  <td><span class="tag ${d.source==='auto'?'ok':''}">${d.source==='auto'?'อัตโนมัติ':'กรอกเอง'}</span></td>
-                  <td>${esc(d.note||'-')}</td>
-                  <td><button class="btn ghost danger" onclick="del('dividend','${d.id}')">ลบ</button></td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีรายการปันผล กรอกปันผลในอดีตด้านบนหรือกด "ตรวจปันผลอัตโนมัติ" ได้เลยครับ</div>'}
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>ประวัติรายไม้ซื้อ / ขายทั้งหมด (${w.lots.length} ไม้)</span></div>
-      ${w.lots.length ? `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>รหัส</th><th>วันที่</th><th>ฝั่ง</th><th>Ticker</th><th>จำนวน</th><th>ราคา/หุ้น</th><th>ค่าธรรมเนียม</th><th>หมายเหตุ</th><th></th></tr></thead>
-            <tbody>
-              ${w.lots.map(l=>`<tr>
-                <td><span class="tag">${esc(l.id)}</span></td>
-                <td class="num">${fmt(l.tradeDate)}</td>
-                <td><span class="tag ${l.side==='sell'?'sell':'buy'}">${l.side==='sell'?'ขาย':'ซื้อ'}</span></td>
-                <td><strong>${esc(l.ticker)}</strong></td>
-                <td class="num">${l.shares}</td>
-                <td class="num">${usd(l.priceUsd)}</td>
-                <td class="num">${Number(l.feeUsd||0)>0?usd(l.feeUsd):'-'}</td>
-                <td>${esc(l.note||'-')}</td>
-                <td><button class="btn ghost danger" onclick="del('stock','${l.id}')">ลบ</button></td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="empty">ยังไม่มีประวัติรายไม้</div>'}
-    </div>
-  `;
-}
-function setStockSide(s){stockSide=s;render()}
-async function addStockLot(){
-  const ticker=$('#k-ticker').value.trim().toUpperCase();
-  const shares=parseFloat($('#k-shares').value);
-  const priceUsd=parseFloat($('#k-price').value);
-  const feeUsd=parseFloat($('#k-fee').value)||0;
-  const tradeDate=$('#k-date').value||serverToday;
-  const note=$('#k-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้น (Ticker) ก่อนครับ');
-  if(!(shares>0))return toast('กรอกจำนวนหุ้นให้มากกว่า 0 ครับ');
-  if(!(priceUsd>0))return toast('กรอกราคาต่อหุ้น (USD) ให้มากกว่า 0 ครับ');
-  const totalUsd=(shares*priceUsd)+(stockSide==='buy'?feeUsd:-feeUsd);
-  openConfirmModal({
-    title:'ยืนยันคำสั่งซื้อ/ขายหุ้น US',
-    moduleName:'หุ้น & ปันผล US',
-    rows:[
-      ['ฝั่งรายการ',stockSide==='sell'?'🔴 ขาย (Sell)':'🟢 ซื้อ (Buy)'],
-      ['Ticker',ticker],
-      ['จำนวนหุ้น',String(shares)],
-      ['ราคาต่อหุ้น',usd(priceUsd)],
-      ['มูลค่ารวมสุทธิ',usd(totalUsd)],
-      ['วันที่ทำรายการ',fmt(tradeDate)],
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('stock',{ticker,side:stockSide,shares:String(shares),priceUsd:String(priceUsd),feeUsd:String(feeUsd),tradeDate,note})
-  });
-}
-async function addDividend(){
-  const ticker=$('#v-ticker').value.trim().toUpperCase();
-  const payDate=$('#v-date').value||serverToday;
-  const grossUsd=parseFloat($('#v-gross').value);
-  const taxRate=parseFloat($('#v-rate').value)||15;
-  const taxWithheld=$('#v-tax').checked?'1':'0';
-  const note=$('#v-note').value.trim();
-  if(!ticker)return toast('กรอกตัวย่อหุ้นก่อนครับ');
-  if(!(grossUsd>0))return toast('กรอกยอดปันผลก่อนหักภาษีให้มากกว่า 0 ครับ');
-  const netUsd=taxWithheld==='1'?grossUsd*(1-taxRate/100):grossUsd;
-  openConfirmModal({
-    title:'ยืนยันบันทึกปันผลหุ้น US',
-    moduleName:'ปันผลหุ้น',
-    rows:[
-      ['Ticker',ticker],
-      ['วันที่จ่ายปันผล',fmt(payDate)],
-      ['ยอดเต็มก่อนหักภาษี',usd(grossUsd)],
-      ['สถานะภาษี',taxWithheld==='1'?`หักแล้ว ${taxRate}%`:'ยังไม่หักภาษี'],
-      ['ยอดสุทธิ (Net)',usd(netUsd)],
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('dividend',{ticker,payDate,grossUsd:String(grossUsd),taxRate:String(taxRate),taxWithheld,source:'manual',note})
-  });
-}
-async function toggleDividendTax(id,checked){
-  try{
-    await api('update',{type:'dividend',id,data:{taxWithheld:checked?'1':'0'}});
-    toast(checked?'ติ๊กหักภาษี ณ ที่จ่ายแล้ว':'เปลี่ยนเป็นยังไม่หักภาษีแล้ว');
-    await reload();
-  }catch(e){toast(e.message)}
-}
-async function checkDividendsNow(){
-  try{
-    toast('กำลังตรวจสอบวันจ่ายปันผลหุ้นอเมริกา…');
-    const j=await api('checkDividends');
-    await reload();
-    toast(j.added>0?`บันทึกปันผลใหม่ ${j.added} รายการแล้ว`:'ตรวจสอบแล้ว ยังไม่มีปันผลรอบใหม่');
-  }catch(e){toast(e.message)}
-}
-async function refreshStockPrices(){
-  try{
-    toast('กำลังดึงราคาจาก Google Finance…');
-    const j=await api('refreshMarket');
-    data.market=j.market||data.market;
-    updateConnBadge(true);
-    render();
-    toast('อัปเดตราคาหุ้นและเรท USD/THB แล้ว');
-  }catch(e){toast(e.message)}
-}
-
-/* ===== เงินดอลลาร์ต่างประเทศ (USD Wallet + ตัดยอดบัญชีไทยอัตโนมัติเวลาแลกเงิน) ===== */
-function viewUsd(){
-  const w=computeWealth();
-  const logs=[...(data.usdWallet||[])].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const typeLabel={exchange:'แลกเงินจากไทยไปดอล',deposit:'รับเข้า USD',withdraw:'ใช้จ่าย / ถอน USD'};
-  return `
-    <div class="bento-3">
-      <div class="kpi hero">
-        <span class="k-lbl">เงินดอลลาร์ต่างประเทศคงเหลือ</span>
-        <span class="k-val num">${usd(w.usdBalance)}</span>
-        <span class="k-sub">แยกจากเงินไทยชัดเจน</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">มูลค่าเทียบเท่าเงินบาท (เรทปัจจุบัน)</span>
-        <span class="k-val num">${baht(w.usdBalanceThb)}</span>
-        <span class="k-sub num">เรท ฿${w.fx.toFixed(2)} / USD (นำไปรวมในการ์ดรวมทุกเงิน)</span>
-      </div>
-      <div class="kpi">
-        <span class="k-lbl">เงินไทยคงเหลือปัจจุบัน</span>
-        <span class="k-val num ${w.thaiCashThb>=0?'inc':'exp'}">${baht(w.thaiCashThb)}</span>
-        <span class="k-sub">เมื่อแลกเงินไปดอล ระบบจะตัดยอดบัญชีไทยให้อัตโนมัติ</span>
-      </div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <div class="card-title"><span>บันทึกรายการเงินดอลลาร์ (USD)</span></div>
-        <div class="seg">
-          <label class="${usdType==='exchange'?'on':''}"><input type="radio" name="u-type" value="exchange" ${usdType==='exchange'?'checked':''} onchange="setUsdType('exchange')">💱 แลกเงินจากไทยไปดอล</label>
-          <label class="${usdType==='deposit'?'on':''}"><input type="radio" name="u-type" value="deposit" ${usdType==='deposit'?'checked':''} onchange="setUsdType('deposit')">🟢 รับเข้า USD</label>
-          <label class="${usdType==='withdraw'?'on':''}"><input type="radio" name="u-type" value="withdraw" ${usdType==='withdraw'?'checked':''} onchange="setUsdType('withdraw')">🔴 ใช้จ่าย USD</label>
-        </div>
-        <div class="row">
-          <div><label>จำนวนเงินดอลลาร์ที่ได้รับ/ใช้ (USD)</label><input type="number" step="0.01" min="0" id="u-usd" placeholder="เช่น 100.00"></div>
-          <div><label>วันที่</label><input type="date" id="u-date" value="${serverToday}"></div>
-        </div>
-        ${usdType==='exchange'?`
-          <div class="row">
-            <div><label>ยอดเงินบาทที่ถูกตัดไป (THB)</label><input type="number" step="0.01" min="0" id="u-thb" placeholder="เช่น 3450.00"></div>
-            <div><label>เรทแลกเปลี่ยน (บาท/ดอล, กรอกอย่างใดอย่างหนึ่งได้)</label><input type="number" step="0.0001" min="0" id="u-fx" placeholder="เช่น 34.50"></div>
-          </div>
-          <div class="hint">ระบบจะขึ้นข้อความว่า "แลกเงินจากไทยไปดอล" และตัดยอดเงินบาทออกจากบัญชีไทยให้อัตโนมัติ</div>
-        `:''}
-        <label>หมายเหตุ (ไม่บังคับ)</label><input id="u-note" placeholder="เช่น แลกผ่านแอป Dime / InnovestX">
-        <button class="btn" onclick="addUsdLog()">บันทึกรายการ USD</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>ประวัติรายการเงินดอลลาร์ (${logs.length})</span></div>
-        ${logs.length ? logs.map(u=>`
-          <div class="card item" style="background:var(--panel);margin:8px 0">
-            <div class="money-row">
-              <div>
-                <h3>${esc(u.note||typeLabel[u.type]||u.type)} <span class="tag">${esc(u.id)}</span></h3>
-                <div class="meta">${fmt(u.date)}${Number(u.thbAmount)>0?' · ตัดบัญชีไทย '+baht(u.thbAmount):''}${Number(u.fxRate)>0?' (@฿'+Number(u.fxRate).toFixed(2)+')':''}</div>
-              </div>
-              <div class="money-amt num ${u.type==='withdraw'?'exp':'inc'}">${u.type==='withdraw'?'−':'+'}${usd(u.amountUsd)}</div>
-            </div>
-            <div class="acts"><button class="btn ghost danger" onclick="del('usd','${u.id}')">ลบ</button></div>
-          </div>
-        `).join('') : '<div class="empty">ยังไม่มีประวัติเงินดอลลาร์ต่างประเทศ</div>'}
-      </div>
-    </div>
-  `;
-}
-function setUsdType(t){usdType=t;render()}
-async function addUsdLog(){
-  const amountUsd=parseFloat($('#u-usd').value);
-  if(!(amountUsd>0))return toast('กรอกจำนวนเงิน USD ก่อนครับ');
-  const dateVal=$('#u-date').value||serverToday;
-  const noteVal=$('#u-note').value.trim();
-  const payload={date:dateVal,type:usdType,amountUsd:String(amountUsd),note:noteVal};
-  const typeNames={exchange:'💱 แลกเงินจากไทยไปดอล',deposit:'🟢 รับเข้า USD',withdraw:'🔴 ใช้จ่าย USD'};
-  const rows=[
-    ['ประเภท',typeNames[usdType]||usdType],
-    ['จำนวนเงิน USD',usd(amountUsd)],
-    ['วันที่',fmt(dateVal)]
-  ];
-  if(usdType==='exchange'){
-    const thb=parseFloat($('#u-thb').value)||0;
-    const fx=parseFloat($('#u-fx').value)||0;
-    if(!(thb>0)&&!(fx>0))return toast('กรอกยอดเงินบาทที่แลกไป หรือเรทแลกเปลี่ยนด้วยครับ');
-    payload.thbAmount=thb>0?String(thb):'';
-    payload.fxRate=fx>0?String(fx):'';
-    if(thb>0)rows.push(['ตัดยอดบัญชีไทย',baht(thb)]);
-    if(fx>0)rows.push(['เรทแลกเปลี่ยน',`฿${fx.toFixed(4)} / USD`]);
-  }
-  if(noteVal)rows.push(['หมายเหตุ',noteVal]);
-  openConfirmModal({
-    title:'ยืนยันบันทึกรายการเงินดอลลาร์',
-    moduleName:'เงินดอล (USD)',
-    rows,
-    onConfirm:()=>save('usd',payload)
-  });
-}
-
-/* ===== หนี้สิน / เงินยืม ===== */
-function viewDebt(){
-  const open=data.debts.filter(d=>d.status!=='done');
-  const done=data.debts.filter(d=>d.status==='done');
-  const rcv=open.filter(d=>d.direction==='owe_me').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-  const pay=open.filter(d=>d.direction==='i_owe').reduce((s,d)=>s+((+d.amount||0)-(+d.paidAmount||0)),0);
-
-  return `
-    <div class="bento-2">
-      <div class="kpi"><span class="k-lbl">รอรับคืนทั้งหมด (เขาติดเรา)</span><span class="k-val num inc">${baht(rcv)}</span><span class="k-sub">${open.filter(d=>d.direction==='owe_me').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">ต้องจ่ายคืนทั้งหมด (เราติดเขา)</span><span class="k-val num exp">${baht(pay)}</span><span class="k-sub">${open.filter(d=>d.direction==='i_owe').length} รายการ</span></div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการหนี้สิน / เงินยืม</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${debtDir==='owe_me'?'on':''}"><input type="radio" name="d-dir" value="owe_me" ${debtDir==='owe_me'?'checked':''} onchange="debtDir='owe_me';render()">🟢 เขาติดเงินเรา (รอรับคืน)</label>
-          <label class="${debtDir==='i_owe'?'on':''}"><input type="radio" name="d-dir" value="i_owe" ${debtDir==='i_owe'?'checked':''} onchange="debtDir='i_owe';render()">🔴 เราติดเงินเขา (ต้องจ่ายคืน)</label>
-        </div>
-        <div class="row">
-          <div><label>ชื่อบุคคล</label><input id="d-person" placeholder="เช่น บีม"></div>
-          <div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="d-amt" placeholder="0.00"></div>
-        </div>
-        <div class="row">
-          <div><label>กำหนดคืน (ไม่บังคับ)</label><input type="date" id="d-due"></div>
-          <div><label>หมายเหตุ</label><input id="d-note" placeholder="เช่น ค่าอาหาร / ค่าแชร์"></div>
-        </div>
-        <label>แนบรูป QR Code (ไม่บังคับ)</label>
-        <div class="slipbox">
-          <input type="file" id="d-qr-file" accept="image/*" onchange="onDebtQr(this)">
-          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px">
-            <button type="button" class="btn ghost sm" onclick="clearDebtQr()">ไม่แนบ QR / ล้างรูป</button>
-          </div>
-          <div id="d-qr-stat" class="hint">ไม่บังคับแนบ สามารถกดบันทึกรายการได้ทันที</div>
-          <div id="d-qr-prev"></div>
-        </div>
-        <button class="btn" onclick="addDebt()">บันทึกรายการ</button>
-      </div>
-
-      <div>
-        <div class="card-title"><span>รายการคงค้าง (${open.length})</span></div>
-        ${open.map(d=>{
-          const rem=(+d.amount||0)-(+d.paidAmount||0);
-          return `<div class="card item">
-            <div class="money-row">
-              <div>
-                <h3>${d.direction==='owe_me'?'🟢 รอรับคืนจาก':'🔴 ต้องจ่ายคืนให้'} <strong>${esc(d.person)}</strong> <span class="tag">${esc(d.id)}</span></h3>
-                <div class="meta">ยอดเต็ม ${baht(d.amount)} · คืนแล้ว ${baht(d.paidAmount)}${d.dueDate?' · ครบกำหนด '+fmt(d.dueDate):''}</div>
-                ${d.note?`<div class="meta">📝 ${esc(d.note)}</div>`:''}
-                ${d.qrUrl?`<div class="meta">📎 <a href="${esc(d.qrUrl)}" target="_blank" rel="noopener" style="color:var(--acc-2)">ดูรูป QR Code</a></div>`:''}
-              </div>
-              <div class="money-amt num ${d.direction==='owe_me'?'inc':'exp'}">${baht(rem)}</div>
-            </div>
-            <div class="acts">
-              <button class="btn ghost" onclick="settleDebt('${d.id}','${d.amount}')">✔ ปิดยอดครบแล้ว</button>
-              <button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button>
-            </div>
-          </div>`;
-        }).join('')||'<div class="card empty">ไม่มีหนี้สินคงค้าง 🎉</div>'}
-
-        ${done.length?`<details><summary>ชำระครบแล้ว (${done.length})</summary>${done.map(d=>`<div class="card item"><h3>${esc(d.person)} (${baht(d.amount)})</h3><div class="acts"><button class="btn ghost" onclick="setStatus('debt','${d.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('debt','${d.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-      </div>
-    </div>
-  `;
-}
-function clearDebtQr(){
-  debtQr=null;
-  const f=$('#d-qr-file');if(f)f.value='';
-  const st=$('#d-qr-stat');if(st)st.textContent='ไม่แนบรูป QR (บันทึกได้ทันที)';
-  const pv=$('#d-qr-prev');if(pv)pv.innerHTML='';
-}
-async function onDebtQr(inp){
-  const f=inp.files&&inp.files[0];if(!f)return clearDebtQr();
-  const st=$('#d-qr-stat');
-  debtQr=null;
-  st.textContent='⏳ กำลังเตรียมรูป QR…';
-  try{
-    const dataUrl=await shrink(f);
-    const pv=$('#d-qr-prev');
-    if(pv)pv.innerHTML=`<img src="${dataUrl}" alt="QR Code">`;
-    debtQr={qrImage:dataUrl.split(',')[1],qrMime:'image/jpeg'};
-    st.textContent='✅ เตรียมรูป QR แล้ว (กดบันทึกรายการได้เลย)';
-  }catch(e){
-    clearDebtQr();
-    st.textContent='⚠️ เตรียมรูป QR ไม่สำเร็จ แต่ยังบันทึกรายการได้: '+e.message;
-  }
-}
-async function addDebt(){
-  const person=$('#d-person').value.trim();
-  const amount=parseFloat($('#d-amt').value);
-  if(!person)return toast('กรอกชื่อบุคคลก่อนครับ');
-  if(!(amount>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  const dueDate=$('#d-due').value;
-  const note=$('#d-note').value.trim();
-  const payload={
-    direction:debtDir,
-    person,
-    amount:String(amount),
-    paidAmount:'0',
-    dueDate,
-    note
-  };
-  if(debtQr&&debtQr.qrImage){
-    payload.qrImage=debtQr.qrImage;
-    payload.qrMime=debtQr.qrMime||'image/jpeg';
-  }
-  openConfirmModal({
-    title:'ยืนยันบันทึกรายการหนี้สิน / เงินยืม',
-    moduleName:'หนี้สิน / ยืม',
-    rows:[
-      ['สถานะ',debtDir==='owe_me'?'🟢 เขาติดเงินเรา (รอรับคืน)':'🔴 เราติดเงินเขา (ต้องจ่ายคืน)'],
-      ['ชื่อบุคคล',person],
-      ['จำนวนเงิน',baht(amount)],
-      ...(dueDate?[['กำหนดคืน',fmt(dueDate)]]:[]),
-      ...(debtQr?[['ไฟล์แนบ','แนบรูป QR Code']]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:async()=>{
-      await save('debt',payload);
-      debtQr=null;
-    }
-  });
-}
-async function settleDebt(id,amt){
-  try{await api('update',{type:'debt',id,data:{paidAmount:String(amt),status:'done'}});toast('ปิดยอดหนี้เรียบร้อย');await reload()}catch(e){toast(e.message)}
-}
-
-/* ===== คลังลิงก์และเอกสารสำคัญ ===== */
-let linkQuery='';
-function viewLink(){
-  const q=linkQuery.trim().toLowerCase();
-  const list=[...data.links].reverse().filter(l=>!q||String(l.title).toLowerCase().includes(q)||String(l.category).toLowerCase().includes(q)||String(l.note).toLowerCase().includes(q));
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>เพิ่มลิงก์ / เอกสารสำคัญ</b>
-        <label>ชื่อลิงก์</label><input id="l-title" placeholder="เช่น ฟอร์มเบิกค่าใช้จ่าย / ชีตสรุปงาน">
-        <label>URL ลิงก์</label><input id="l-url" type="url" placeholder="https://...">
-        <div class="row">
-          <div><label>หมวดหมู่</label><input id="l-cat" placeholder="เช่น การเงิน, เรียน, งาน, เอกสาร"></div>
-          <div><label>หมายเหตุ</label><input id="l-note" placeholder="รายละเอียดสั้น ๆ"></div>
-        </div>
-        <button class="btn" onclick="addLink()">บันทึกลิงก์</button>
-      </div>
-
-      <div>
-        <div class="card" style="padding:12px">
-          <input id="l-search" value="${esc(linkQuery)}" oninput="linkQuery=this.value;render()" placeholder="🔍 ค้นหาชื่อลิงก์, หมวดหมู่ หรือหมายเหตุ...">
-        </div>
-        ${list.map(l=>`<div class="card item">
-          <h3>${esc(l.title)} <span class="tag">${esc(l.category||'ทั่วไป')}</span> <span class="tag">${esc(l.id)}</span></h3>
-          <div class="meta" style="word-break:break-all">${esc(l.url)}</div>
-          ${l.note?`<div class="meta">📝 ${esc(l.note)}</div>`:''}
-          <div class="acts">
-            <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(l.url)}">เปิดลิงก์ ↗</a>
-            <button class="btn ghost danger" onclick="del('link','${l.id}')">ลบ</button>
-          </div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีลิงก์ที่บันทึกไว้</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addLink(){
-  const title=$('#l-title').value.trim();
-  const url=$('#l-url').value.trim();
-  if(!title||!url)return toast('กรอกชื่อลิงก์และ URL ก่อนครับ');
-  const category=$('#l-cat').value.trim()||'ทั่วไป';
-  const note=$('#l-note').value.trim();
-  openConfirmModal({
-    title:'ยืนยันบันทึกคลังลิงก์',
-    moduleName:'คลังลิงก์',
-    rows:[
-      ['ชื่อลิงก์',title],
-      ['หมวดหมู่',category],
-      ['URL',url],
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('link',{title,url,category,note})
-  });
-}
-
-/* ===== บันทึกสุขภาพและการพักผ่อน ===== */
-function viewHealth(){
-  const list=[...data.health].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  const avgSleep=list.filter(x=>Number(x.sleepHours)>0);
-  const avgVal=avgSleep.length?(avgSleep.reduce((s,x)=>s+Number(x.sleepHours),0)/avgSleep.length).toFixed(1):'-';
-
-  return `
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกสุขภาพและการนอนวันนี้</b>
-        <div class="row">
-          <div><label>วันที่</label><input type="date" id="h-date" value="${serverToday}"></div>
-          <div><label>ชั่วโมงนอน (ชม.)</label><input type="number" step="0.5" min="0" max="24" id="h-sleep" placeholder="เช่น 7.5"></div>
-        </div>
-        <div class="row">
-          <div><label>สภาพร่างกาย</label><select id="h-mood"><option>ปกติ / สดชื่น</option><option>เพลีย / นอนน้อย</option><option>ไม่สบาย / มีอาการ</option></select></div>
-          <div><label>อาการ (ถ้ามี)</label><input id="h-sym" placeholder="เช่น ปวดหัว, เจ็บคอ"></div>
-        </div>
-        <div class="row">
-          <div><label>ยา / วิตามินที่กิน</label><input id="h-med" placeholder="เช่น พาราเซตามอล"></div>
-          <div><label>หมายเหตุเพิ่มเติม</label><input id="h-note" placeholder="เช่น ดื่มน้ำน้อย"></div>
-        </div>
-        <button class="btn" onclick="addHealth()">บันทึกสุขภาพ</button>
-      </div>
-
-      <div>
-        <div class="kpi" style="margin-bottom:14px">
-          <span class="k-lbl">ชั่วโมงนอนเฉลี่ย (${avgSleep.length} วันที่บันทึก)</span>
-          <span class="k-val num">${avgVal} ชม.</span>
-          <span class="k-sub">จดใน LINE ได้: จดสุขภาพ นอน 7.5 | อาการ ปกติ | ยา ไม่มี</span>
-        </div>
-
-        ${list.map(h=>`<div class="card item">
-          <h3>${fmt(h.date)} · นอน <span class="num">${esc(h.sleepHours||'-')}</span> ชม. <span class="tag">${esc(h.mood||'ปกติ')}</span> <span class="tag">${esc(h.id)}</span></h3>
-          ${h.symptom?`<div class="meta">🤒 อาการ: ${esc(h.symptom)}</div>`:''}
-          ${h.medication?`<div class="meta">💊 ยา: ${esc(h.medication)}</div>`:''}
-          ${h.note?`<div class="meta">📝 ${esc(h.note)}</div>`:''}
-          <div class="acts"><button class="btn ghost danger" onclick="del('health','${h.id}')">ลบ</button></div>
-        </div>`).join('')||'<div class="card empty">ยังไม่มีบันทึกสุขภาพ</div>'}
-      </div>
-    </div>
-  `;
-}
-async function addHealth(){
-  const date=$('#h-date').value||serverToday;
-  const sleepHours=$('#h-sleep').value;
-  const mood=$('#h-mood').value;
-  const symptom=$('#h-sym').value.trim();
-  const medication=$('#h-med').value.trim();
-  const note=$('#h-note').value.trim();
-  openConfirmModal({
-    title:'ยืนยันบันทึกสุขภาพและการพักผ่อน',
-    moduleName:'สุขภาพ',
-    rows:[
-      ['วันที่',fmt(date)],
-      ['ชั่วโมงนอน',sleepHours?sleepHours+' ชม.':'-'],
-      ['สภาพร่างกาย',mood],
-      ...(symptom?[['อาการ',symptom]]:[]),
-      ...(medication?[['ยา / วิตามิน',medication]]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('health',{date,sleepHours,mood,symptom,medication,note})
-  });
-}
-
-/* ===== การเตือน & งาน & แลกเวร & วันสำคัญ & บัญชีไทย ===== */
-function remindFields(p,def){
-  const opts=[[7,'ก่อน 7 วัน'],[3,'ก่อน 3 วัน'],[2,'ก่อน 2 วัน'],[1,'ก่อน 1 วัน'],[0,'วันครบกำหนด']];
-  return `<label>แจ้งเตือนในไลน์</label>
-  <div class="chips">${opts.map(o=>`<label><input type="checkbox" name="${p}-before" value="${o[0]}" ${def.includes(o[0])?'checked':''}>${o[1]}</label>`).join('')}</div>
-  <label>และเตือนซ้ำทุก ๆ (วัน) — เว้นว่างถ้าไม่ต้องการ</label>
-  <input type="number" min="1" id="${p}-every" placeholder="เช่น 2">`;
-}
-function readRemind(p){
-  const b=[...document.querySelectorAll(`input[name="${p}-before"]:checked`)].map(x=>x.value).join(',');
-  return {remindBefore:b,remindEvery:$('#'+p+'-every').value.trim()};
-}
-function remindText(it){
-  const parts=[];
-  if(it.remindBefore)parts.push('ก่อน '+it.remindBefore.split(',').map(x=>x==='0'?'วันครบ':x+' วัน').join(', '));
-  if(it.remindEvery)parts.push('ทุก '+it.remindEvery+' วัน');
-  let s=parts.length?'🔔 '+parts.join(' + '):'🔕 ไม่เตือน';
-  if(it.snoozeUntil&&it.snoozeUntil>serverToday)s+=' · 😴 พักเตือนถึง '+fmt(it.snoozeUntil);
-  return s;
-}
-
-function viewTask(){
-  const open=data.tasks.filter(t=>t.status==='open').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
-  const done=data.tasks.filter(t=>t.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มงานใหม่</b>
-      <label>งานอะไร</label><input id="t-title" placeholder="เช่น ส่งรายงานประจำเดือน">
-      <div class="row"><div><label>วันที่สั่ง</label><input type="date" id="t-assigned" value="${serverToday}"></div>
-      <div><label>วันครบกำหนด</label><input type="date" id="t-due"></div></div>
-      <label>หมายเหตุ</label><textarea id="t-note"></textarea>
-      ${remindFields('t',[3,1,0])}
-      <button class="btn" onclick="addTask()">บันทึกงาน</button>
-    </div>
-    <div>
-      <div class="card-title"><span>งานที่ยังไม่เสร็จ (${open.length})</span></div>
-      ${open.map(t=>{const l=t.dueDate?diff(t.dueDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(t.title)} <span class="tag">${esc(t.id)}</span>${l!==null&&l<0?'<span class="tag late">เลยกำหนด</span>':''}</h3>
-        <div class="meta">สั่ง ${fmt(t.assignedDate)} · ครบ ${fmt(t.dueDate)}${l!==null?' ('+rel(l)+')':''}</div>
-        ${t.note?`<div class="meta">📝 ${esc(t.note)}</div>`:''}<div class="sub">${remindText(t)}</div>
-        <div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','done')">✔ เสร็จแล้ว</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีงานค้าง 🎉</div>'}
-      ${done.length?`<details><summary>เสร็จแล้ว (${done.length})</summary>${done.map(t=>`<div class="card item"><h3>${esc(t.title)}</h3><div class="meta">เสร็จเมื่อ ${esc(t.doneAt)}</div><div class="acts"><button class="btn ghost" onclick="setStatus('task','${t.id}','open')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('task','${t.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addTask(){
-  const title=$('#t-title').value.trim();if(!title)return toast('กรอกชื่องานก่อนครับ');
-  const assignedDate=$('#t-assigned').value;
-  const dueDate=$('#t-due').value;
-  const note=$('#t-note').value.trim();
-  const rem=readRemind('t');
-  openConfirmModal({
-    title:'ยืนยันบันทึกงานใหม่',
-    moduleName:'งาน (Tasks)',
-    rows:[
-      ['ชื่องาน',title],
-      ...(assignedDate?[['วันที่สั่ง',fmt(assignedDate)]]:[]),
-      ...(dueDate?[['วันครบกำหนด',fmt(dueDate)]]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('task',{title,assignedDate,dueDate,note,...rem})
-  });
-}
-
-function swapHead(s){return s.direction==='i_owe'?`เราต้องแลกเวรคืน <b>${esc(s.withWhom)}</b>`:`<b>${esc(s.withWhom)}</b> ต้องแลกเวรคืนเรา`}
-function viewSwap(){
-  const open=data.swaps.filter(s=>s.status!=='done').sort((a,b)=>(a.returnDate||'9999').localeCompare(b.returnDate||'9999'));
-  const done=data.swaps.filter(s=>s.status==='done');
-  return `<div class="bento-2">
-    <div class="card"><b>บันทึกการแลกเวร</b>
-      <label>แลกกับใคร</label><input id="s-who" placeholder="ชื่อเพื่อนร่วมงาน">
-      <label>แบบไหน</label>
-      <select id="s-dir" onchange="swapLabels()"><option value="owe_me">เราไปทำเวรแทนเขา → เขาต้องแลกเวรคืนเรา</option><option value="i_owe">เขามาทำเวรแทนเรา → เราต้องแลกเวรคืนเขา</option></select>
-      <div class="row"><div><label id="s-l1">วันที่เราไปทำเวรแทน (ไม่บังคับ)</label><input type="date" id="s-shift"></div>
-      <div><label>วันที่นัดแลกคืน (ไม่บังคับ)</label><input type="date" id="s-return"></div></div>
-      <label>หมายเหตุ</label><textarea id="s-note"></textarea>
-      ${remindFields('s',[1,0])}
-      <button class="btn" onclick="addSwap()">บันทึกการแลกเวร</button>
-    </div>
-    <div>
-      <div class="card-title"><span>เวรที่ยังแลกไม่ครบ (${open.length})</span></div>
-      <div class="hint" style="margin-bottom:8px">ติ๊กครบทั้ง 2 ช่อง รายการจะปิดเองเมื่อแลกเวรเสร็จ</div>
-      ${open.map(s=>{const l=s.returnDate?diff(s.returnDate,serverToday):null;return `<div class="card item">
-        <h3>${esc(s.id)} ${swapHead(s)}${l!==null&&l<0?'<span class="tag late">เลยนัด</span>':''}</h3>
-        <div class="meta">${s.shiftDate?'เวรวันที่ '+fmt(s.shiftDate):'ยังไม่ได้ระบุวันที่แลก'}${s.returnDate?' · นัดคืน '+fmt(s.returnDate)+' ('+rel(l)+')':' · ยังไม่ได้นัดวันคืน'}</div>
-        ${s.note?`<div class="meta">📝 ${esc(s.note)}</div>`:''}
-        <div class="ticks">
-          <label class="chk"><input type="checkbox" ${s.myDone==='1'?'checked':''} onchange="tick('${s.id}','myDone',this.checked)"> เราทำเวรแทนไปแล้ว</label>
-          <label class="chk"><input type="checkbox" ${s.theirDone==='1'?'checked':''} onchange="tick('${s.id}','theirDone',this.checked)"> ${esc(s.withWhom)} ทำเวรแทนไปแล้ว</label>
-        </div>
-        <div class="sub">${remindText(s)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`}).join('')||'<div class="card empty">ไม่มีเวรค้างแลกคืน 🎉</div>'}
-      ${done.length?`<details><summary>แลกครบแล้ว (${done.length})</summary>${done.map(s=>`<div class="card item"><h3>${esc(s.id)} ${swapHead(s)}</h3><div class="meta">ปิดเมื่อ ${esc(s.doneAt)}${s.shiftDate?' · เวรวันที่ '+fmt(s.shiftDate):''}</div><div class="acts"><button class="btn ghost" onclick="reopenSwap('${s.id}')">เปิดใหม่</button><button class="btn ghost danger" onclick="del('swap','${s.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-function swapLabels(){$('#s-l1').textContent=$('#s-dir').value==='owe_me'?'วันที่เราไปทำเวรแทน (ไม่บังคับ)':'วันที่เขามาทำเวรแทนเรา (ไม่บังคับ)'}
-async function addSwap(){
-  const w=$('#s-who').value.trim();if(!w)return toast('กรอกชื่อคนที่แลกด้วยครับ');
-  const direction=$('#s-dir').value;
-  const shiftDate=$('#s-shift').value;
-  const returnDate=$('#s-return').value;
-  const note=$('#s-note').value.trim();
-  const rem=readRemind('s');
-  openConfirmModal({
-    title:'ยืนยันบันทึกการแลกเวร',
-    moduleName:'แลกเวร',
-    rows:[
-      ['แลกกับ',w],
-      ['รูปแบบ',direction==='owe_me'?'เขาต้องแลกเวรคืนเรา':'เราต้องแลกเวรคืนเขา'],
-      ...(shiftDate?[['วันที่ทำเวรแทน',fmt(shiftDate)]]:[]),
-      ...(returnDate?[['วันที่นัดแลกคืน',fmt(returnDate)]]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('swap',{withWhom:w,direction,shiftDate,returnDate,note,myDone:'',theirDone:'',...rem})
-  });
-}
-async function tick(id,field,on){
-  try{await api('update',{type:'swap',id,data:{[field]:on?'1':''}});await reload();
-    const s=data.swaps.find(x=>x.id===id);if(s&&s.status==='done')toast('🎉 แลกเวรครบทั้ง 2 ฝั่งแล้ว')}
-  catch(e){toast(e.message);reload()}
-}
-async function reopenSwap(id){try{await api('update',{type:'swap',id,data:{theirDone:''}});await reload()}catch(e){toast(e.message)}}
-
-function viewEvent(){
-  const up=data.events.filter(e=>diff(e.date,serverToday)>=0).sort((a,b)=>a.date.localeCompare(b.date));
-  const past=data.events.filter(e=>diff(e.date,serverToday)<0).sort((a,b)=>b.date.localeCompare(a.date));
-  const det=e=>{const b=[];if(e.startTime||e.endTime)b.push('🕐 '+(e.startTime||'?')+(e.endTime?' – '+e.endTime:''));if(e.place)b.push('📍 '+esc(e.place));if(e.outfit)b.push('👔 '+esc(e.outfit));return b.length?`<div class="meta">${b.join(' &nbsp; ')}</div>`:''};
-  return `<div class="bento-2">
-    <div class="card"><b>เพิ่มวันสำคัญ</b>
-      <div class="row"><div><label>วันที่</label><input type="date" id="e-date"></div>
-      <div><label>มีอะไร</label><input id="e-title" placeholder="เช่น ตรวจประเมิน"></div></div>
-      <div class="row"><div><label>เริ่มกี่โมง</label><input type="time" id="e-start"></div>
-      <div><label>ถึงกี่โมง</label><input type="time" id="e-end"></div></div>
-      <div class="row"><div><label>ไปที่ไหน</label><input id="e-place" placeholder="เช่น ห้องประชุม 2"></div>
-      <div><label>ใส่ชุดอะไร</label><input id="e-outfit" placeholder="เช่น ชุดสุภาพ / เครื่องแบบ"></div></div>
-      <label>หมายเหตุ</label><textarea id="e-note"></textarea>
-      ${remindFields('e',[7,1,0])}
-      <button class="btn" onclick="addEvent()">บันทึก</button>
-    </div>
-    <div>
-      <div class="card-title"><span>ที่จะถึง (${up.length})</span></div>
-      ${up.map(e=>`<div class="card item"><h3>${esc(e.title)} <span class="tag">${esc(e.id)}</span></h3>
-        <div class="meta">${fmt(e.date)} (${rel(diff(e.date,serverToday))})</div>${det(e)}${e.note?`<div class="meta">📝 ${esc(e.note)}</div>`:''}<div class="sub">${remindText(e)}</div>
-        <div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')||'<div class="card empty">ยังไม่มีวันสำคัญ</div>'}
-      ${past.length?`<details><summary>ผ่านไปแล้ว (${past.length})</summary>${past.map(e=>`<div class="card item"><h3>${esc(e.title)}</h3><div class="meta">${fmt(e.date)}</div>${det(e)}<div class="acts"><button class="btn ghost danger" onclick="del('event','${e.id}')">ลบ</button></div></div>`).join('')}</details>`:''}
-    </div>
-  </div>`;
-}
-async function addEvent(){
-  if(!$('#e-date').value||!$('#e-title').value.trim())return toast('กรอกวันที่และหัวข้อก่อนครับ');
-  const date=$('#e-date').value;
-  const title=$('#e-title').value.trim();
-  const startTime=$('#e-start').value;
-  const endTime=$('#e-end').value;
-  const place=$('#e-place').value.trim();
-  const outfit=$('#e-outfit').value.trim();
-  const note=$('#e-note').value.trim();
-  const rem=readRemind('e');
-  openConfirmModal({
-    title:'ยืนยันบันทึกวันสำคัญ',
-    moduleName:'วันสำคัญ',
-    rows:[
-      ['หัวข้อ',title],
-      ['วันที่',fmt(date)],
-      ...((startTime||endTime)?[['เวลา',`${startTime||'?'} – ${endTime||''}`]]:[]),
-      ...(place?[['สถานที่',place]]:[]),
-      ...(outfit?[['การแต่งกาย',outfit]]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:()=>save('event',{date,title,startTime,endTime,place,outfit,note,...rem})
-  });
-}
-
-function catOptions(){return (moneyType==='income'?INC_CATS:EXP_CATS).map(c=>`<option>${c}</option>`).join('')}
-function getLast6Months(){
-  const res=[];
-  const base=new Date(serverToday+'T00:00:00');
-  for(let i=5;i>=0;i--){
-    const d=new Date(base.getFullYear(),base.getMonth()-i,1);
-    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    res.push({key,lbl:MONTHS[d.getMonth()]});
-  }
-  return res;
-}
-function viewMoney(){
-  const rows=data.money.filter(r=>(r.date||'').startsWith(monthSel)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
-  let inc=0,exp=0;const by={};
-  rows.forEach(r=>{const a=parseFloat(r.amount)||0;if(r.type==='income')inc+=a;else{exp+=a;by[r.category||'อื่น ๆ']=(by[r.category||'อื่น ๆ']||0)+a}});
-  const cats=Object.keys(by).sort((a,b)=>by[b]-by[a]);
-
-  const m6=getLast6Months().map(m=>{
-    let mInc=0,mExp=0;
-    data.money.forEach(r=>{if((r.date||'').startsWith(m.key)){const a=parseFloat(r.amount)||0;if(r.type==='income')mInc+=a;else mExp+=a;}});
-    return {...m,mInc,mExp};
-  });
-  const maxVal=Math.max(1,...m6.flatMap(x=>[x.mInc,x.mExp]));
-
-  return `
-    <div class="bento-3">
-      <div class="kpi"><span class="k-lbl">รายรับไทย (${monthSel})</span><span class="k-val num inc">${baht(inc)}</span><span class="k-sub">${rows.filter(r=>r.type==='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">รายจ่ายไทย (${monthSel})</span><span class="k-val num exp">${baht(exp)}</span><span class="k-sub">${rows.filter(r=>r.type!=='income').length} รายการ</span></div>
-      <div class="kpi"><span class="k-lbl">คงเหลือสุทธิเดือนนี้</span><span class="k-val num ${(inc-exp)>=0?'inc':'exp'}">${baht(inc-exp)}</span><span class="k-sub">ไม่รวมเงินดอลลาร์ต่างประเทศ</span></div>
-    </div>
-
-    <div class="bento-2">
-      <div class="card">
-        <b>บันทึกรายการเงินไทย (THB)</b>
-        <div class="seg" style="margin-top:10px">
-          <label class="${moneyType==='expense'?'on':''}"><input type="radio" name="m-type" value="expense" ${moneyType==='expense'?'checked':''} onchange="setMoneyType('expense')">🔴 รายจ่าย</label>
-          <label class="${moneyType==='income'?'on':''}"><input type="radio" name="m-type" value="income" ${moneyType==='income'?'checked':''} onchange="setMoneyType('income')">🟢 รายรับ</label>
-        </div>
-        <label>สลิปโอนเงิน (ไม่บังคับ)</label>
-        <div class="slipbox"><input type="file" id="m-file" accept="image/*" onchange="onSlip(this)"><div id="m-slipstat" class="hint"></div><div id="m-prev"></div></div>
-        <div class="row"><div><label>ค่าอะไร</label><input id="m-title" placeholder="เช่น ข้าวเที่ยง"></div>
-        <div><label>หมวด</label><select id="m-cat">${catOptions()}</select></div></div>
-        <div class="row"><div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="m-amt" placeholder="0.00"></div>
-        <div><label>วันที่</label><input type="date" id="m-date" value="${serverToday}"></div></div>
-        <label>หมายเหตุ</label><input id="m-note">
-        <button class="btn" onclick="addMoney()">บันทึกบัญชีไทย</button>
-      </div>
-
-      <div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <b>กราฟรายรับ–รายจ่าย ย้อนหลัง 6 เดือน</b>
-            <input type="month" id="m-month" value="${monthSel}" style="width:auto" onchange="monthSel=this.value||monthSel;render()">
-          </div>
-          <div class="vbars">
-            ${m6.map(x=>`<div class="vbar-col">
-              <div class="vbar-pair" title="${x.lbl}: รับ ${baht(x.mInc)} / จ่าย ${baht(x.mExp)}">
-                <div class="vbar inc-b" style="height:${Math.round((x.mInc/maxVal)*84)}px"></div>
-                <div class="vbar exp-b" style="height:${Math.round((x.mExp/maxVal)*84)}px"></div>
-              </div>
-              <span class="vbar-lbl">${x.lbl}</span>
-            </div>`).join('')}
-          </div>
-          <div class="sub">🟢 รายรับ &nbsp; 🟠 รายจ่าย</div>
-        </div>
-
-        <div class="card">
-          <b>สัดส่วนรายจ่ายตามหมวด (${monthSel})</b>
-          ${cats.length?cats.map(k=>{
-            const pct=exp>0?Math.round((by[k]/exp)*100):0;
-            return `<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span class="num">${baht(by[k])} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-          }).join(''):'<div class="empty">ยังไม่มีรายจ่ายในเดือนนี้</div>'}
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <b>รายการในเดือน ${esc(monthSel)} (${rows.length})</b>
-      ${rows.map(r=>`<div class="card item" style="background:var(--panel);margin:10px 0"><div class="money-row"><div><h3>${esc(r.title||r.category)} <span class="tag">${esc(r.id)}</span></h3>
-        <div class="meta">${fmt(r.date)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div>
-        <div class="money-amt num ${r.type==='income'?'inc':'exp'}">${r.type==='income'?'+':'−'}${baht(r.amount)}</div></div>
-        <div class="acts">${r.slipUrl?`<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.slipUrl)}">ดูสลิป</a>`:''}<button class="btn ghost danger" onclick="del('money','${r.id}')">ลบ</button></div></div>`).join('')||'<div class="empty">ยังไม่มีรายการ</div>'}
-    </div>
-  `;
-}
-function setMoneyType(t){moneyType=t;document.querySelectorAll('.seg label').forEach(l=>l.classList.toggle('on',l.querySelector('input').value===t));$('#m-cat').innerHTML=catOptions()}
-
-async function shrink(file){
-  const max=1600;let w,h,src;
-  if(window.createImageBitmap){const b=await createImageBitmap(file);w=b.width;h=b.height;src=b}
-  else{src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});w=src.naturalWidth;h=src.naturalHeight}
-  const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',0.85);
-}
-async function onSlip(inp){
-  const f=inp.files&&inp.files[0];if(!f)return;
-  const st=$('#m-slipstat');slip=null;st.textContent='⏳ กำลังอัปโหลดและอ่านสลิป…';
-  try{
-    const url=await shrink(f);
-    $('#m-prev').innerHTML=`<img src="${url}" alt="สลิป">`;
-    const j=await api('uploadSlip',{image:url.split(',')[1],mime:'image/jpeg'});
-    slip={slipId:j.slipId,slipUrl:j.slipUrl};
-    if(j.amount){$('#m-amt').value=j.amount;st.textContent=`✅ อ่านยอดได้ ${baht(j.amount)} — ตรวจให้ถูกต้องก่อนบันทึกนะครับ`}
-    else st.textContent='📎 เก็บสลิปแล้ว แต่อ่านยอดไม่ได้ กรุณากรอกจำนวนเงินเอง'+(j.error?' ('+j.error.slice(0,80)+')':'');
-    if(j.date&&Math.abs(diff(j.date,serverToday))<=400)$('#m-date').value=j.date;
-  }catch(e){st.textContent='❌ '+e.message}
-}
-async function addMoney(){
-  const amt=parseFloat($('#m-amt').value);
-  if(!(amt>0))return toast('กรอกจำนวนเงินก่อนครับ');
-  const title=$('#m-title').value.trim();
-  const category=$('#m-cat').value;
-  if(!title&&!category)return toast('กรอกว่าค่าอะไรก่อนครับ');
-  const date=$('#m-date').value||serverToday;
-  const note=$('#m-note').value.trim();
-  const payload={date,type:moneyType,category,title,amount:String(amt),note,slipUrl:slip?slip.slipUrl:'',slipId:slip?slip.slipId:''};
-  openConfirmModal({
-    title:moneyType==='income'?'ยืนยันบันทึกรายรับ':'ยืนยันบันทึกรายจ่าย',
-    moduleName:'บัญชีเงินไทย (THB)',
-    rows:[
-      ['ประเภท',moneyType==='income'?'🟢 รายรับ':'🔴 รายจ่าย'],
-      ['รายการ',title||category],
-      ['หมวดหมู่',category],
-      ['จำนวนเงิน',baht(amt)],
-      ['วันที่',fmt(date)],
-      ...(slip?[['สลิป','แนบสลิปแล้ว']]:[]),
-      ...(note?[['หมายเหตุ',note]]:[])
-    ],
-    onConfirm:async()=>{
-      await save('money',payload);
-      slip=null;
-    }
-  });
-}
-
-/* ===== ตั้งค่า ===== */
+/* ===== 9. ตั้งค่า (รวมจัดการข้อความสุ่ม Quotes ในหน้าตั้งค่าด้วย) ===== */
 function viewSettings(){
   return `<div class="bento-2">
     <div class="card">
-      <b>เชื่อมต่อหลังบ้าน (บันทึกเฉพาะในเครื่องนี้)</b>
-      <label>Web App URL ของ Apps Script</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
+      <b>การเชื่อมต่อ</b>
+      <label>Web App URL</label><input id="c-url" value="${esc(cfg.url||'')}" placeholder="https://script.google.com/macros/s/.../exec">
       <label>รหัสผ่าน (API_KEY)</label><input id="c-key" type="password" value="${esc(cfg.key||'')}">
-      <label>หน้าเริ่มต้นเมื่อเปิดแอปบนเครื่องนี้</label>
+      <label>หน้าเริ่มต้น</label>
       <select id="c-def-tab">
         ${NAV_ITEMS.filter(x=>x.id!=='settings').map(x=>`<option value="${x.id}" ${(pref.tab||'overview')===x.id?'selected':''}>${x.label}</option>`).join('')}
       </select>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" onclick="saveCfg()">บันทึกและเชื่อมต่อ</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="clearLocalCfg()">ล้างค่าในเครื่องนี้</button>
+        <button class="btn ghost" style="margin-top:12px" onclick="clearLocalCfg()">ล้างค่าเครื่องนี้</button>
       </div>
     </div>
 
     <div class="card">
-      <b>LINE และ AI Gemini</b>
-      <div class="meta">LINE: ${settings.hasToken?'✅ มี Token':'⚠️ ยังไม่มี Token'} · ${settings.linked?'✅ ผูกบัญชีแล้ว':'⚠️ ยังไม่ผูกบัญชี'}</div>
-      <div class="meta">Gemini: ${(pref.geminiKey||settings.hasGeminiKey)?'✅ พร้อมใช้งาน':'⚠️ ยังไม่ได้ใส่ Gemini API Key'} · โมเดล <code>${esc(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')}</code></div>
+      <b>LINE & Gemini</b>
+      <div class="meta">LINE: ${settings.hasToken?'✅ พร้อมใช้':'⚠️ ยังไม่ตั้งค่า'} · ${settings.linked?'✅ ผูกบัญชีแล้ว':'⚠️ ยังไม่ผูก'}</div>
+      <div class="meta">Gemini: ${(pref.geminiKey||settings.hasGeminiKey)?'✅ พร้อมใช้':'⚠️ ยังไม่ตั้งค่า'} · <code>${esc(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')}</code></div>
       <label>Gemini API Key</label>
-      <input id="g-key" type="password" value="${esc(pref.geminiKey||'')}" placeholder="${settings.hasGeminiKey?'•••••••• (มีในหลังบ้านแล้ว)':'วาง Gemini API Key ที่นี่'}">
+      <input id="g-key" type="password" value="${esc(pref.geminiKey||'')}" placeholder="${settings.hasGeminiKey?'••••••••':'Gemini API Key'}">
       <label>โมเดล Gemini</label>
       <select id="g-model">
         ${['gemini-3.5-flash-lite','gemini-3.5-pro','gemini-2.5-pro'].map(m=>`<option value="${m}" ${(pref.geminiModel||settings.geminiModel||'gemini-3.5-flash-lite')===m?'selected':''}>${m}</option>`).join('')}
       </select>
-      <label>Channel access token ของ LINE (ใส่เฉพาะตอนต้องการเปลี่ยน)</label>
-      <input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'วาง token ที่นี่'}">
-      <label>ส่งสรุปแจ้งเตือนและเช็กปันผลอัตโนมัติทุกวันเวลา</label>
+      <label>LINE Channel Access Token</label>
+      <input id="l-token" type="password" placeholder="${settings.hasToken?'••••••••':'LINE Token'}">
+      <label>เวลาแจ้งเตือนรายวัน</label>
       <select id="l-hour">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h==(settings.hour??8)?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" onclick="saveLine()">บันทึก LINE & Gemini</button>
-        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ส่งข้อความทดสอบ LINE</button>
+        <button class="btn ghost" style="margin-top:12px" onclick="testLine()">ทดสอบ LINE</button>
       </div>
     </div>
-  </div>`;
+  </div>
+
+`;
 }
 async function saveCfg(){
   cfg={url:$('#c-url').value.trim(),key:$('#c-key').value.trim()};
@@ -1701,7 +1969,7 @@ function clearLocalCfg(){
   savePref();
   cfg={};
   updateConnBadge(false);
-  toast('ล้างค่าในเครื่องนี้แล้ว');
+  toast('ล้างค่าเครื่องนี้แล้ว');
   render();
 }
 async function saveLine(){
@@ -1713,74 +1981,28 @@ async function saveLine(){
   try{
     await api('saveSettings',{lineToken:$('#l-token').value,hour:$('#l-hour').value,geminiKey:gk,geminiModel:gm});
     settings=await api('getSettings');
-    toast('บันทึก LINE และ Gemini แล้ว');
+    toast('บันทึกแล้ว');
     render();
   }catch(e){
-    toast('บันทึกในเครื่องนี้แล้ว (หลังบ้าน: '+e.message+')');
+    toast(e.message);
     render();
   }
 }
 async function testLine(){
-  try{const j=await api('testLine');toast(j.ok?'ส่งแล้ว เช็คในไลน์ครับ':'ส่งไม่สำเร็จ')}
+  try{const j=await api('testLine');toast(j.ok?'ส่งข้อความทดสอบแล้ว':'ส่งไม่สำเร็จ')}
   catch(e){toast(e.message)}
 }
 
-
-/* ===== ชีทคำคม/ข้อความ + หน้าต่างยืนยันทุกโมดูล + อนิเมชั่นเชิญธงชาติไทยขึ้นยอดเสาพร้อมตัวหนังสือสว่างขึ้น ===== */
+/* ===== Confirmation & Thai Flag Hoisting Animation ===== */
 let pendingSaveTask=null;
-
-function viewQuote(){
-  const list=[...(data.quotes||[])].reverse();
-  return `<div class="bento-2">
-    <div class="card">
-      <b>กรอกคำ / ข้อความลงชีทใหม่ (Quotes)</b>
-      <div class="hint">ระบบจะสร้างชีท <code>Quotes</code> ใน Google Sheets ให้อัตโนมัติ และสุ่มคำขึ้นมาแสดงพร้อมสว่างขึ้นตอนเชิญธงชาติไทย</div>
-      <label>คำ / ข้อความที่ต้องการให้สุ่ม</label>
-      <textarea id="q-text" placeholder="เช่น ชาติ ศาสนา พระมหากษัตริย์ หรือ ตั้งใจทำงานวันนี้ให้ดีที่สุด"></textarea>
-      <label>ผู้แต่ง / ที่มา (ไม่บังคับ)</label>
-      <input id="q-author" placeholder="เช่น บทกลอน / คติประจำใจ">
-      <button class="btn" onclick="addQuote()">บันทึกลงชีท Quotes</button>
-    </div>
-    <div>
-      <div class="card-title"><span>ข้อความทั้งหมดในชีท Quotes (${list.length})</span></div>
-      ${list.length ? list.map(q=>`<div class="card item">
-        <h3>“${esc(q.text)}” <span class="tag">${esc(q.id)}</span></h3>
-        ${q.author?`<div class="meta">— ${esc(q.author)}</div>`:''}
-        <div class="acts"><button class="btn ghost danger" onclick="del('quote','${q.id}')">ลบ</button></div>
-      </div>`).join('') : '<div class="card empty">ยังไม่มีคำในชีท Quotes — กรอกด้านซ้ายเพื่อเพิ่มได้เลยครับ (ระหว่างนี้ระบบจะสุ่มข้อความสำรองให้)</div>'}
-    </div>
-  </div>`;
-}
-
-async function addQuote(){
-  const text=$('#q-text').value.trim();
-  if(!text)return toast('กรอกคำหรือข้อความก่อนครับ');
-  const author=$('#q-author').value.trim();
-  openConfirmModal({
-    title:'ยืนยันบันทึกลงชีท Quotes',
-    moduleName:'ชีทคำคม/ข้อความ',
-    rows:[
-      ['ข้อความ',`“${text}”`],
-      ...(author?[['ผู้แต่ง/ที่มา',author]]:[])
-    ],
-    onConfirm:()=>save('quote',{text,author})
-  });
-}
 
 function pickRandomQuoteForFlag(){
   const pool=(data.quotes||[]).filter(q=>q&&String(q.text||'').trim());
   if(pool.length){
     const chosen=pool[Math.floor(Math.random()*pool.length)];
-    return {
-      text:String(chosen.text).trim(),
-      sub:chosen.author?`สุ่มจากชีท Quotes (${chosen.id}) · ${chosen.author}`:`สุ่มจากชีท Quotes (${chosen.id})`
-    };
+    return String(chosen.text).trim();
   }
-  const fallback=[
-    {text:'ชาติ ศาสนา พระมหากษัตริย์',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'},
-    {text:'รวมเลือดเนื้อชาติเชื้อไทย',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'},
-    {text:'สามัคคีคือพลังแห่งความก้าวหน้า',sub:'ข้อความเริ่มต้น (เพิ่มคำในเมนู "ชีทคำคม/ข้อความ" เพื่อสุ่มจากชีท)'}
-  ];
+  const fallback=['ชาติ ศาสนา พระมหากษัตริย์','รวมเลือดเนื้อชาติเชื้อไทย','สามัคคีคือพลังแห่งความก้าวหน้า'];
   return fallback[Math.floor(Math.random()*fallback.length)];
 }
 
@@ -1810,23 +2032,19 @@ async function runWithVajraLoader(asyncWorkFn){
   const modal=$('#vajra-modal');
   const hoistEl=$('#flag-hoist-wrap');
   const quoteEl=$('#flag-quote-display');
-  const authorEl=$('#flag-quote-author');
   const statusEl=$('#vajra-status-text');
   const countEl=$('#vajra-counter-text');
 
-  const picked=pickRandomQuoteForFlag();
-  quoteEl.textContent=`“${picked.text}”`;
+  quoteEl.textContent=`“${pickRandomQuoteForFlag()}”`;
   quoteEl.className='flag-quote-text';
   quoteEl.style.opacity='0.1';
   quoteEl.style.textShadow='0 0 0 rgba(255,224,130,0)';
-  authorEl.textContent=picked.sub;
 
-  // ระยะเลื่อนธงจากล่างเสาขึ้นสู่ยอดเสา (px)
   const maxLiftPx=74;
   hoistEl.style.transform='translateY(0px)';
   statusEl.className='vajra-status';
-  statusEl.textContent='กำลังเชิญธงชาติไทยขึ้นยอดเสา…';
-  countEl.textContent='ระดับการเชิญธง 0%';
+  statusEl.textContent='กำลังบันทึกข้อมูล…';
+  countEl.textContent='0%';
   modal.classList.add('open');
 
   let step=0;
@@ -1836,13 +2054,9 @@ async function runWithVajraLoader(asyncWorkFn){
   let apiResult=null;
 
   const workPromise=(async()=>{
-    try{
-      apiResult=await asyncWorkFn();
-    }catch(err){
-      apiError=err;
-    }finally{
-      apiFinished=true;
-    }
+    try{apiResult=await asyncWorkFn()}
+    catch(err){apiError=err}
+    finally{apiFinished=true}
   })();
 
   await new Promise(resolve=>{
@@ -1850,20 +2064,17 @@ async function runWithVajraLoader(asyncWorkFn){
       if(step<totalSteps-1){
         step++;
         const ratio=step/totalSteps;
-        const lift=-(ratio*maxLiftPx);
-        hoistEl.style.transform=`translateY(${lift.toFixed(1)}px)`;
-        const op=Math.min(1,0.12+ratio*0.88);
-        const glowPx=(ratio*20).toFixed(1);
-        quoteEl.style.opacity=op.toFixed(2);
-        quoteEl.style.textShadow=`0 0 ${glowPx}px rgba(255,224,130,${(ratio*0.75).toFixed(2)})`;
-        countEl.textContent=`ระดับการเชิญธง ${Math.round(ratio*100)}%`;
+        hoistEl.style.transform=`translateY(-${(ratio*maxLiftPx).toFixed(1)}px)`;
+        quoteEl.style.opacity=Math.min(1,0.12+ratio*0.88).toFixed(2);
+        quoteEl.style.textShadow=`0 0 ${(ratio*20).toFixed(1)}px rgba(255,224,130,${(ratio*0.75).toFixed(2)})`;
+        countEl.textContent=`${Math.round(ratio*100)}%`;
       }else if(apiFinished){
         step=totalSteps;
         hoistEl.style.transform=`translateY(-${maxLiftPx}px)`;
         quoteEl.className='flag-quote-text glow-full';
         quoteEl.style.opacity='1';
         quoteEl.style.textShadow='0 0 16px rgba(255,224,130,.85), 0 0 32px rgba(240,185,75,.5)';
-        countEl.textContent='เชิญธงขึ้นยอดเสาแล้ว 100%';
+        countEl.textContent='100%';
         if(!apiError){
           statusEl.className='vajra-status done';
           statusEl.textContent='เสร็จสิ้น';
@@ -1874,7 +2085,7 @@ async function runWithVajraLoader(asyncWorkFn){
         setTimeout(()=>{
           modal.classList.remove('open');
           resolve();
-        },apiError?450:880);
+        },apiError?450:820);
       }
     },apiFinished?45:80);
   });
@@ -1884,7 +2095,6 @@ async function runWithVajraLoader(asyncWorkFn){
   return apiResult;
 }
 
-/* ===== การทำงานร่วม ===== */
 async function save(type,d){
   try{
     await runWithVajraLoader(async()=>{
@@ -1909,11 +2119,10 @@ function go(nextTab){
 function renderNav(){
   const w=computeWealth();
   const counts={
-    task:data.tasks.filter(t=>t.status==='open').length,
-    swap:data.swaps.filter(s=>s.status!=='done').length,
-    event:data.events.filter(e=>diff(e.date,serverToday)>=0).length,
+    account:data.debts.filter(d=>d.status!=='done').length,
     stock:w.holdings.length,
-    debt:data.debts.filter(d=>d.status!=='done').length,
+    swap:data.swaps.filter(s=>s.status!=='done').length,
+    work:data.tasks.filter(t=>t.status==='open').length+data.events.filter(e=>diff(e.date,serverToday)>=0).length,
     link:data.links.length
   };
   $('#side-nav').innerHTML=NAV_ITEMS.map(n=>{
@@ -1929,37 +2138,17 @@ function renderNav(){
 function render(){
   renderNav();
   $('#fx-toggle').textContent=pref.showThb?'สกุลหุ้น: USD + THB':'สกุลหุ้น: USD เท่านั้น';
-  const titles={
-    overview:['ภาพรวมสินทรัพย์ & ชีวิตประจำวัน','การ์ดรวมทุกเงิน (ไทย + ดอลต่างประเทศ + หุ้น US) และสรุปทุกโมดูล'],
-    stock:['พอร์ตหุ้นอเมริกา & ปันผล (Dividends)','บันทึกรายไม้ซื้อ/ขาย กรอกปันผลในอดีต ติ๊กหักภาษี 15% และตรวจปันผลอัตโนมัติ'],
-    usd:['เงินดอลลาร์ต่างประเทศ (USD Wallet)','แยกออกจากเงินไทย แลกเงินจากไทยไปดอลพร้อมตัดยอดบัญชีไทยอัตโนมัติ'],
-    money:['บัญชีเงินไทย (THB)','รายรับ-รายจ่าย สแกนสลิป OCR และรายการตัดยอดแลกเงิน'],
-    debt:['ติดตามหนี้สิน / เงินยืม','บันทึกยอดรอรับคืนและยอดที่ต้องจ่ายคืน'],
-    task:['งาน (Tasks)','จัดการงานค้างและแจ้งเตือนใน LINE'],
-    swap:['แลกเวร (Swaps)','ติ๊กครบทั้ง 2 ฝั่ง รายการจะปิดให้อัตโนมัติ'],
-    event:['วันสำคัญ (Events)','นัดหมาย สถานที่ ชุดที่ใส่ และเวลา'],
-    link:['คลังลิงก์และเอกสารสำคัญ','รวบรวมลิงก์ที่ใช้บ่อย ค้นหาได้ทันที'],
-    health:['บันทึกสุขภาพและการพักผ่อน','บันทึกชั่วโมงนอน อาการ และยาที่ใช้'],
-    quote:['ชีทคำคม / ข้อความ (Quotes)','กรอกคำลงชีทใหม่และสุ่มข้อความให้สว่างขึ้นตอนเชิญธงชาติไทย'],
-    gemini:['Gemini AI Assistant','ผู้ช่วยวิเคราะห์สินทรัพย์รวม หุ้นอเมริกา ปันผล และข้อมูลทั้งหมด'],
-    settings:['ตั้งค่า (Settings)','เชื่อมต่อ API, LINE และ Gemini (gemini-3.5-flash-lite)']
-  };
-  const [pt,ps]=titles[tab]||['เลขาส่วนตัว',''];
-  $('#page-title').textContent=pt;
-  $('#page-sub').textContent=ps;
+  const found=NAV_ITEMS.find(n=>n.id===tab);
+  $('#page-title').textContent=found?found.label:'Wealth & Life OS';
 
   const views={
     overview:viewOverview,
+    account:viewAccount,
     stock:viewStock,
-    usd:viewUsd,
-    money:viewMoney,
-    debt:viewDebt,
-    task:viewTask,
     swap:viewSwap,
-    event:viewEvent,
-    link:viewLink,
+    work:viewWork,
     health:viewHealth,
-    quote:viewQuote,
+    link:viewLink,
     gemini:viewGemini,
     settings:viewSettings
   };
@@ -1967,7 +2156,7 @@ function render(){
 }
 
 render();
-if(cfg.url&&cfg.key)reload();
+initAuthGate();
 </script>
 </body>
 </html>
