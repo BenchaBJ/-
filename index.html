@@ -451,7 +451,7 @@ let lampOn=false;
 let authMode='signup';
 let remoteHasAccount=false;
 function getAuthWebAppUrl(){
-  return (($('#auth-url')&&$('#auth-url').value)||cfg.url||DEFAULT_WEB_APP_URL||'').trim();
+  return (DEFAULT_WEB_APP_URL||cfg.url||($('#auth-url')&&$('#auth-url').value)||'').trim();
 }
 
 function applyTheme(){
@@ -574,12 +574,12 @@ function logout(){
 
 function initAuthGate(){
   applyTheme();
-  const effectiveUrl=(cfg.url||DEFAULT_WEB_APP_URL||'').trim();
+  const effectiveUrl=(DEFAULT_WEB_APP_URL||cfg.url||'').trim();
+  if(DEFAULT_WEB_APP_URL&&cfg.url!==DEFAULT_WEB_APP_URL){
+    cfg={...cfg,url:DEFAULT_WEB_APP_URL};
+    localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+  }
   if(pref.loggedIn&&effectiveUrl&&cfg.key){
-    if(!cfg.url&&DEFAULT_WEB_APP_URL){
-      cfg={...cfg,url:DEFAULT_WEB_APP_URL};
-      localStorage.setItem(LS_CFG,JSON.stringify(cfg));
-    }
     $('#auth-screen').classList.add('hidden');
     reload();
   }else{
@@ -2159,3 +2159,4 @@ initAuthGate();
 </script>
 </body>
 </html>
+กำลังวิเคราะห์
