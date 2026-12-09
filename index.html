@@ -297,8 +297,7 @@ th{color:var(--mute);font-size:.76rem;font-weight:600}
       </div>
       <h2 id="auth-heading">Create Account</h2>
 
-      <label>Web App URL</label>
-      <input id="auth-url" placeholder="https://script.google.com/macros/s/.../exec" onchange="checkRemoteAccountStatus()">
+      <input id="auth-url" type="hidden">
 
       <label>Username</label>
       <input id="auth-user" placeholder="Username">
@@ -446,9 +445,14 @@ let aiLastReply='';
 let aiBusy=false;
 
 /* ===== Lamp Login & Account State ===== */
+// ฝัง Web App URL ไว้หลังบ้าน (ซ่อนจากหน้า Login)
+const DEFAULT_WEB_APP_URL='';
 let lampOn=false;
 let authMode='signup';
 let remoteHasAccount=false;
+function getAuthWebAppUrl(){
+  return (($('#auth-url')&&$('#auth-url').value)||cfg.url||DEFAULT_WEB_APP_URL||'').trim();
+}
 
 function applyTheme(){
   const th=pref.theme==='light'?'light':'dark';
@@ -484,7 +488,7 @@ function setAuthMode(mode){
 }
 
 async function checkRemoteAccountStatus(){
-  const url=($('#auth-url').value||cfg.url||'').trim();
+  const url=getAuthWebAppUrl();
   if(!url)return;
   try{
     const res=await fetch(url,{
@@ -510,14 +514,14 @@ async function checkRemoteAccountStatus(){
 }
 
 async function submitAuth(){
-  const url=$('#auth-url').value.trim();
+  const url=getAuthWebAppUrl();
   const username=$('#auth-user').value.trim();
   const email=$('#auth-email').value.trim();
   const password=$('#auth-pass').value;
   const errEl=$('#auth-err');
   errEl.textContent='';
 
-  if(!url){errEl.textContent='กรุณากรอก Web App URL';return}
+  if(!url){errEl.textContent='ยังไม่ได้ตั้งค่า Web App URL ในระบบ';return}
   if(!username||!password){errEl.textContent='กรุณากรอก Username และ Password';return}
   if(authMode==='signup'&&!email){errEl.textContent='กรุณากรอก Email';return}
 
@@ -570,14 +574,19 @@ function logout(){
 
 function initAuthGate(){
   applyTheme();
-  if(pref.loggedIn&&cfg.url&&cfg.key){
+  const effectiveUrl=(cfg.url||DEFAULT_WEB_APP_URL||'').trim();
+  if(pref.loggedIn&&effectiveUrl&&cfg.key){
+    if(!cfg.url&&DEFAULT_WEB_APP_URL){
+      cfg={...cfg,url:DEFAULT_WEB_APP_URL};
+      localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+    }
     $('#auth-screen').classList.add('hidden');
     reload();
   }else{
     $('#auth-screen').classList.remove('hidden');
-    $('#auth-url').value=cfg.url||'';
+    $('#auth-url').value=effectiveUrl;
     $('#auth-user').value=pref.username||'';
-    if(cfg.url)checkRemoteAccountStatus();
+    if(effectiveUrl)checkRemoteAccountStatus();
   }
 }
 
@@ -810,7 +819,6 @@ function viewOverview(){
       <div class="card-title">
         <span>พอร์ตหุ้น & ปันผล</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ เช็กปันผล</button>
           <button class="btn ghost sm" onclick="refreshStockPrices()">↻ อัปเดตราคา</button>
           <button class="btn ghost sm" onclick="go('stock')">เปิดพอร์ตหุ้น →</button>
         </div>
@@ -1016,7 +1024,6 @@ function viewStock(){
       <div class="card" style="margin-bottom:0">
         <div class="card-title">
           <span>บันทึกปันผล</span>
-          <button class="btn ghost sm" onclick="checkDividendsNow()">↻ ตรวจปันผลอัตโนมัติ</button>
         </div>
         <div class="row">
           <div><label>Ticker</label><input id="v-ticker" placeholder="AAPL, SCHD" style="text-transform:uppercase"></div>
@@ -1055,7 +1062,7 @@ function viewStock(){
                     </label>
                   </td>
                   <td class="num inc"><strong>${usd(d.netUsd)}</strong></td>
-                  <td><span class="tag ${d.source==='auto'?'ok':''}">${d.source==='auto'?'อัตโนมัติ':'กรอกเอง'}</span></td>
+                  <td><span class="tag">กรอกเอง</span></td>
                   <td>${esc(d.note||'-')}</td>
                   <td><button class="btn ghost danger" onclick="del('dividend','${d.id}')">ลบ</button></td>
                 </tr>`;
@@ -1147,14 +1154,6 @@ async function toggleDividendTax(id,checked){
     await api('update',{type:'dividend',id,data:{taxWithheld:checked?'1':'0'}});
     toast(checked?'หักภาษี ณ ที่จ่ายแล้ว':'เปลี่ยนเป็นยังไม่หักภาษี');
     await reload();
-  }catch(e){toast(e.message)}
-}
-async function checkDividendsNow(){
-  try{
-    toast('กำลังตรวจสอบปันผล…');
-    const j=await api('checkDividends');
-    await reload();
-    toast(j.added>0?`เพิ่มปันผลใหม่ ${j.added} รายการ`:'ไม่มีปันผลรอบใหม่');
   }catch(e){toast(e.message)}
 }
 async function refreshStockPrices(){
